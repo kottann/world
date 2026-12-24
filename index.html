@@ -1148,7 +1148,21 @@ async function shareResult(){
 }
 
 /* 起動 */
+/* パソコンでは遊べないようにする（スマホ・タブレットだけ） */
+function isPC(){
+ const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+ const ipad=/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
+ return !mobile&&!ipad;
+}
+function showPCBlock(){
+ document.body.innerHTML=`<div style="max-width:420px;margin:15vh auto;padding:24px;text-align:center;border:2px solid #f5c65b;border-radius:16px;background:#1c2940">
+  <svg viewBox="0 0 32 32" width="128" height="128" shape-rendering="crispEdges" role="img" aria-label="こたどん">${kotaSVG}</svg>
+  <h1 style="font-size:20px;color:#f5c65b">スマホで遊んでね</h1>
+  <p>こたどんWORLDはパソコンでは開けません。<br>スマホのLINEで、次のリンクを開いてください。</p>
+  <p style="word-break:break-all;color:#73b9f5">https://liff.line.me/${LIFF_ID}</p></div>`;
+}
 function initialize(){
+ if(isPC())return showPCBlock();
  renderStats();
  if(d.character&&!characterTypes[d.character])d.character="hero";
  $("loginHero").innerHTML=characterSVG(d.character);
