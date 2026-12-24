@@ -1148,21 +1148,22 @@ async function shareResult(){
 }
 
 /* 起動 */
-/* パソコンでは遊べないようにする（スマホ・タブレットだけ） */
-function isPC(){
- const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
- const ipad=/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
- return !mobile&&!ipad;
-}
-function showPCBlock(){
- document.body.innerHTML=`<div style="max-width:420px;margin:15vh auto;padding:24px;text-align:center;border:2px solid #f5c65b;border-radius:16px;background:#1c2940">
+/* LINE（LIFF）の中で開いたときだけ遊べるようにする */
+function showLineOnly(failed){
+ document.body.innerHTML=`<div style="max-width:420px;margin:12vh auto;padding:24px;text-align:center;border:2px solid #f5c65b;border-radius:16px;background:#1c2940">
   <svg viewBox="0 0 32 32" width="128" height="128" shape-rendering="crispEdges" role="img" aria-label="こたどん">${kotaSVG}</svg>
-  <h1 style="font-size:20px;color:#f5c65b">スマホで遊んでね</h1>
-  <p>こたどんWORLDはパソコンでは開けません。<br>スマホのLINEで、次のリンクを開いてください。</p>
-  <p style="word-break:break-all;color:#73b9f5">https://liff.line.me/${LIFF_ID}</p></div>`;
+  <h1 style="font-size:20px;color:#f5c65b">${failed?"読み込めませんでした":"LINEで遊んでね"}</h1>
+  <p>${failed?"通信状態を確認して、もう一度開いてください。":"こたどんWORLDは、スマホのLINEの中でだけ遊べます。"}</p>
+  <p><a href="https://liff.line.me/${LIFF_ID}" style="display:block;padding:14px;border-radius:10px;background:#06c755;color:#fff;font-weight:700;text-decoration:none">LINEで開く</a></p></div>`;
 }
 function initialize(){
- if(isPC())return showPCBlock();
+ $("loginBox").classList.add("hidden");
+ initLiff().then(()=>{
+  if(!liff.isInClient())return showLineOnly();
+  $("loginBox").classList.remove("hidden");startApp();
+ }).catch(e=>{console.warn(e);showLineOnly(true)});
+}
+function startApp(){
  renderStats();
  if(d.character&&!characterTypes[d.character])d.character="hero";
  $("loginHero").innerHTML=characterSVG(d.character);
