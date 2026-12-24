@@ -262,6 +262,9 @@ body.exploring header,body.exploring footer{display:none}
 
 <script>
 const LIFF_ID="2013380660-GslC322q";
+const SUPABASE_URL="https://ctsixkrqxwrrasgkmvan.supabase.co";
+const SUPABASE_KEY="sb_publishable_jyo9ErPb0tb87FMWHaeu1w_W1b7dyNp"; // 公開してよいキー
+let cloud=null,cloudTimer=null;
 const STORAGE_KEY="kotadon_world_mobile_v2";
 const defaultAvatar="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="50" fill="#263752"/><circle cx="50" cy="38" r="22" fill="#e8b98b"/><path d="M25 38Q24 8 52 10Q79 11 76 42L66 29L34 29Z" fill="#392b25"/><path d="M18 100Q20 65 50 65Q80 65 82 100" fill="#4d91c8"/><circle cx="42" cy="40" r="3" fill="#26364c"/><circle cx="59" cy="40" r="3" fill="#26364c"/></svg>');
 
@@ -325,7 +328,57 @@ function loadData(){
 }
 let d=loadData(),enemy=null;
 function $(id){return document.getElementById(id)}
-function save(){try{localStorage.setItem(storageKey,JSON.stringify(d))}catch(e){}renderStats()}
+function writeLocal(){try{localStorage.setItem(storageKey,JSON.stringify(d))}catch(e){}}
+function save(){
+ if(cloud&&cloud.key===storageKey){d.cloudDirty=true;queueCloud()}
+ writeLocal();renderStats();
+}
+/* クラウドセーブ（LINEログイン時） */
+async function api(body){
+ const idToken=liff.getIDToken();
+ if(!idToken)throw {status:"noid"};
+ const text=JSON.stringify({...body,idToken});
+ const res=await fetch(SUPABASE_URL+"/functions/v1/game-api",{method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json"},body:text,keepalive:text.length<20000});
+ const json=await res.json().catch(()=>({}));
+ if(!res.ok)throw {status:res.status};
+ return json;
+}
+function cloudError(e){
+ console.warn(e);
+ if(e.status==="noid")return toast("クラウドに保存できません。LINE DevelopersのScopeで openid をオンにしてください。");
+ if(e.status===401){cloud=null;try{liff.logout()}catch(x){}return toast("ログインの期限が切れました。ページを開き直して、もう一度LINEログインしてください。")}
+ toast("サーバーに接続できません。いまはこの端末に保存しています。");
+}
+function queueCloud(delay=3000){if(!cloudTimer)cloudTimer=setTimeout(pushCloud,delay)}
+function applyCloud(data,rev){
+ try{localStorage.setItem(storageKey,JSON.stringify({...data,cloudRev:rev,cloudDirty:false}))}catch(e){}
+ d=loadData();
+}
+async function pushCloud(){
+ clearTimeout(cloudTimer);cloudTimer=null;
+ const c=cloud;
+ if(!c||c.busy||c.key!==storageKey||!d.cloudDirty)return;
+ c.busy=true;d.cloudDirty=false;
+ const data=clone(d);
+ delete data.lineUserId;delete data.avatar;delete data.cloudDirty;delete data.cloudRev;
+ try{
+  const r=await api({action:"save",save:data,rev:c.rev});
+  c.rev=r.rev;
+  if(cloud===c&&c.key===storageKey){d.cloudRev=r.rev;writeLocal();if(d.cloudDirty)queueCloud()}
+ }catch(e){
+  if(cloud!==c||c.key!==storageKey)return;
+  d.cloudDirty=true;writeLocal();
+  if(e.status===409){
+   try{
+    const r=await api({action:"load"}),avatar=d.avatar,id=d.lineUserId;
+    applyCloud(r.save,r.rev);d.avatar=avatar;d.lineUserId=id;c.rev=r.rev;
+    enemy=null;$("battle").classList.add("hidden");leaveArea();updatePlayerDisplay();renderStats();show("home");
+    toast("別の端末の新しいデータを読み込みました。");
+   }catch(x){cloudError(x)}
+  }else{cloudError(e);if(cloud===c)queueCloud(30000)}
+ }finally{c.busy=false}
+}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")pushCloud()});
 let toastTimer;
 function toast(text){const t=$("toast");t.textContent=text;t.classList.remove("hidden");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.add("hidden"),2600)}
 function today(){return new Date().toLocaleDateString("sv-SE")}
@@ -395,6 +448,7 @@ function confirmCharacter(){
  enterGame();
 }
 function startGuest(){
+ if(storageKey!==STORAGE_KEY){cloud=null;storageKey=STORAGE_KEY;d=loadData()}
  const name=$("guestName").value.trim();
  if(name)d.name=name;
  selectedCharacter=d.character||"hero";
@@ -419,13 +473,24 @@ async function lineLogin(){
    liff.login({redirectUri:location.href.split("#")[0]});return;
   }
   const profile=await liff.getProfile();
+  cloud=null;
   storageKey=STORAGE_KEY+"_line_"+profile.userId;
   d=loadData();
+  let failed=null,rev=0;
+  try{
+   const r=await api({action:"load"});
+   rev=r.rev;
+   // この端末にだけ未送信の続きがあれば残す。それ以外はサーバーを優先
+   if(r.save&&!(d.cloudDirty&&d.cloudRev===r.rev))applyCloud(r.save,r.rev);
+   else d.cloudDirty=true;
+   cloud={rev,key:storageKey,busy:false};
+  }catch(e){failed=e}
   if(d.name==="ゲスト冒険者")d.name=profile.displayName||"冒険者";
   d.avatar=profile.pictureUrl||"";
   d.lineUserId=profile.userId;
   selectedCharacter=d.character||"hero";
   updatePlayerDisplay();openCharacterSelect();
+  if(failed)cloudError(failed);else{writeLocal();if(d.cloudDirty)queueCloud(500);toast("クラウドセーブに接続しました。")}
  }catch(e){console.error(e);toast("LINEログインに失敗しました。ゲストプレイは利用できます。")}
 }
 
@@ -824,7 +889,7 @@ function drawBestiary(){
 }
 function drawProfile(){
  $("profileName").textContent=d.name;$("profileLevel").textContent="LEVEL "+d.level;
- $("profileInfo").innerHTML=`<div class="card">キャラクター：${characterTypes[d.character].name}</div><div class="card">レベル：${d.level}</div><div class="card">経験値：${d.exp}/${d.level*50}</div><div class="card">COIN：${d.coin}</div><div class="card">獲得COIN累計：${d.totalEarned}</div><div class="card">討伐数：${d.totalKills}</div><div class="card">発見モンスター：${d.discovered.length}</div>`;
+ $("profileInfo").innerHTML=`<div class="card">保存先：${cloud?"クラウド（LINE）":"この端末"}</div><div class="card">キャラクター：${characterTypes[d.character].name}</div><div class="card">レベル：${d.level}</div><div class="card">経験値：${d.exp}/${d.level*50}</div><div class="card">COIN：${d.coin}</div><div class="card">獲得COIN累計：${d.totalEarned}</div><div class="card">討伐数：${d.totalKills}</div><div class="card">発見モンスター：${d.discovered.length}</div>`;
 }
 
 /* 実績 */
