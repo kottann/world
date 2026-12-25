@@ -121,10 +121,8 @@ body.exploring header,body.exploring footer{display:none}
   <div class="hero" id="loginHero"></div>
   <h2>冒険の世界へ</h2>
   <p class="muted">冒険者として旅立とう。</p>
-  <input id="guestName" maxlength="12" placeholder="冒険者の名前">
-  <button class="primary" style="width:100%" onclick="startGuest()">ゲストで始める</button>
-  <button class="blue" style="width:100%;margin-top:8px" onclick="lineLogin()">LINEログイン</button>
-  <p class="muted">ゲストとLINEのデータは別々に保存されます。</p>
+  <button class="primary" style="width:100%" onclick="lineLogin()">LINEログイン</button>
+  <p class="muted">データはLINEアカウントごとに保存されます。</p>
  </div>
 
  <div class="loginBox hidden" id="characterSelectScreen">
@@ -318,7 +316,7 @@ function renderCharacter(type){
 }
 
 const initialData={
- name:"ゲスト冒険者",avatar:"",lineUserId:"",character:"hero",
+ name:"冒険者",avatar:"",lineUserId:"",character:"hero",
  coin:100,totalEarned:0,level:1,exp:0,hp:100,maxHp:100,mp:20,maxMp:20,
  inventory:["回復薬"],gear:{weapon:"",armor:""},kills:{},totalKills:0,
  quests:[],completed:[],lastLogin:"",streak:0,discovered:[],
@@ -340,7 +338,7 @@ function loadData(){
  }catch(e){return clone(initialData)}
 }
 let d=loadData(),enemy=null;
-/* ECONOMY-START：COINと持ち物の計算。LINEの人はサーバーで、ゲストはこの端末で同じコードを実行する */
+/* ECONOMY-START：COINと持ち物の計算。実際の計算はサーバー（game-api）で行う */
 const MONEY_KEYS=["coin","totalEarned","inventory","gear","streak","lastLogin","completed","bj","hl","mini","earned","opened","daily"];
 const EARN_CAP=1000; // 戦闘とミニゲームでもらえる1日の上限
 const PRICES={"回復薬":20,"ひのきの棒":50,"かわのよろい":80,"鉄の剣":250,"鉄の鎧":350,"魔力の水":60};
@@ -565,13 +563,8 @@ async function reloadCloud(c){
   toast("サーバーの新しいデータを読み込みました。");
  }catch(x){cloudError(x)}
 }
-/* COINや持ち物が変わる操作。LINEの人はサーバーが計算する */
+/* COINや持ち物が変わる操作。計算はサーバーがする */
 async function money(op,args={}){
- if(storageKey===STORAGE_KEY){
-  const r=applyOp(d,op,args,Math.random,today());save();
-  if(r.error){toast(r.error);return null}
-  return r.result;
- }
  return queued(async()=>{
   const c=cloud;
   if(!c||c.key!==storageKey){toast("サーバーに接続できていません。ゲームを開き直してください。");return null}
@@ -658,7 +651,7 @@ function updatePlayerDisplay(){
 function openCharacterSelect(){
  $("loginBox").classList.add("hidden");
  $("characterSelectScreen").classList.remove("hidden");
- $("newCharacterName").value=d.name==="ゲスト冒険者"?"":d.name;
+ $("newCharacterName").value=["冒険者","ゲスト冒険者"].includes(d.name)?"":d.name;
  drawCharacterChoices();
 }
 function backToLogin(){
@@ -676,18 +669,11 @@ function chooseCharacter(id){selectedCharacter=id;drawCharacterChoices()}
 function confirmCharacter(){
  const name=$("newCharacterName").value.trim();
  if(name)d.name=name;
- if(!d.name)d.name="ゲスト冒険者";
+ if(!d.name)d.name="冒険者";
  d.character=selectedCharacter;
  d.achievements=d.achievements||[];
  if(!d.achievements.includes("firstAdventure"))d.achievements.push("firstAdventure");
  enterGame();
-}
-function startGuest(){
- if(storageKey!==STORAGE_KEY){cloud=null;storageKey=STORAGE_KEY;d=loadData()}
- const name=$("guestName").value.trim();
- if(name)d.name=name;
- selectedCharacter=d.character||"hero";
- openCharacterSelect();
 }
 function enterGame(){
  $("loginScreen").classList.add("hidden");
@@ -721,13 +707,13 @@ async function lineLogin(){
    applyMoney(r.save||newMoney());
    cloud={rev,key:storageKey};
   }catch(e){failed=e}
-  if(d.name==="ゲスト冒険者")d.name=profile.displayName||"冒険者";
+  if(["冒険者","ゲスト冒険者"].includes(d.name))d.name=profile.displayName||"冒険者";
   d.avatar=profile.pictureUrl||"";
   d.lineUserId=profile.userId;
   selectedCharacter=d.character||"hero";
   updatePlayerDisplay();openCharacterSelect();
   if(failed)cloudError(failed);else{writeLocal();if(d.cloudDirty)queueCloud(500);toast("クラウドセーブに接続しました。")}
- }catch(e){console.error(e);toast("LINEログインに失敗しました。ゲストプレイは利用できます。")}
+ }catch(e){console.error(e);toast("LINEログインに失敗しました。もう一度ボタンを押してください。")}
 }
 
 /* ログインボーナス */
