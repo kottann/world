@@ -51,7 +51,7 @@ p{line-height:1.55}
 #loginScreen{position:fixed;inset:0;z-index:100;background:linear-gradient(140deg,#101827,#293f5b);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
 .loginBox{width:100%;max-width:420px;background:var(--panel);border:2px solid var(--gold);border-radius:16px;padding:22px;text-align:center;margin:auto}
 .logo{font-size:27px;font-weight:1000;color:var(--gold)}
-#bottomNav{position:fixed;bottom:0;left:0;right:0;width:100%;max-width:480px;margin:auto;background:#0b1220;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:7px 3px calc(7px + env(safe-area-inset-bottom));z-index:30}
+#bottomNav{position:fixed;bottom:0;left:0;right:0;width:100%;max-width:480px;margin:auto;background:#0b1220;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,1fr);padding:7px 3px calc(7px + env(safe-area-inset-bottom));z-index:30}
 #bottomNav button{border:0;background:transparent;border-radius:8px;padding:7px 1px;min-height:55px;font-size:11px;color:#aebbd0;display:flex;flex-direction:column;justify-content:center;gap:3px}
 #bottomNav button.selected{background:#34445d;color:var(--gold)}
 .navIcon{font-size:18px}
@@ -110,6 +110,9 @@ body.exploring header,body.exploring footer{display:none}
 .board button{aspect-ratio:1;padding:0;font-size:22px;font-weight:900}
 .die{display:inline-block;width:46px;height:46px;margin:3px;vertical-align:middle}
 #miniGameArea{scroll-margin-bottom:92px}
+.miniIcon{float:left;width:60px;height:60px;margin:0 12px 6px 0;background:#263752;border:1px solid var(--line);border-radius:10px;padding:4px}
+.miniIcon svg{width:100%;height:100%;display:block}
+#minigames .card>button{clear:both;display:block}#minigames .card>h3,#minigames .card>p{overflow:hidden}
 </style>
 </head>
 <body>
@@ -247,6 +250,7 @@ body.exploring header,body.exploring footer{display:none}
  <button class="selected" onclick="show('home')"><span class="navIcon">⌂</span>ホーム</button>
  <button onclick="show('adventure')"><span class="navIcon">⚔</span>冒険</button>
  <button onclick="show('casino')"><span class="navIcon">◆</span>カジノ</button>
+ <button onclick="show('minigames')"><span class="navIcon">★</span>ミニ</button>
  <button onclick="show('shop')"><span class="navIcon">▣</span>ショップ</button>
  <button onclick="show('menu')"><span class="navIcon">☰</span>メニュー</button>
 </nav>
@@ -621,7 +625,7 @@ function show(id){
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
  $(id).classList.add("active");
  document.querySelectorAll("#bottomNav button").forEach(b=>b.classList.remove("selected"));
- const navMap={home:0,adventure:1,casino:2,shop:3,menu:4};
+ const navMap={home:0,adventure:1,casino:2,minigames:3,shop:4,menu:5};
  if(navMap[id]!==undefined)document.querySelectorAll("#bottomNav button")[navMap[id]].classList.add("selected");
  held=null;
  startMini();$("miniGameArea").innerHTML="";
@@ -1464,6 +1468,28 @@ function slideGame(){
  $("miniGameArea").scrollIntoView({block:"end"});
 }
 
+/* ミニゲーム一覧の絵 */
+function miniIcons(){
+ const ink="#2b2e4a",line=(x1,y1,x2,y2,n=3)=>(x,y)=>{const dx=x2-x1,dy=y2-y1,t=Math.max(0,Math.min(1,((x-x1)*dx+(y-y1)*dy)/(dx*dx+dy*dy)));return Math.hypot(x-x1-t*dx,y-y1-t*dy)<n/2};
+ const icons={
+  numberGame:sprite([R(5,5,22,22)],"#f7f8fc",[[R(12,10,8,3),ink],[R(18,12,3,5),ink],[R(15,16,4,3),ink],[R(15,18,3,3),ink],[R(15,23,3,3),ink]]),
+  reactionGame:sprite([line(20,3,10,18,7),R(9,15,14,5),line(21,18,11,29,6)],"#f5c65b",[]),
+  memoryGame:sprite([R(3,7,13,19),R(17,5,12,19)],"#73b9f5",[[R(7,12,5,8),"#fff"],[E(23,14,3.5,4.5),"#f5c65b"]]),
+  fishingGame:sprite([E(14,17,11,7),line(23,17,30,10,4),line(23,17,30,24,4),R(23,14,5,6)],"#f08a5d",[[R(7,14,3,3),ink],[R(8,14,1,1),"#fff"],[R(13,19,5,2),"#ffd3b5"]]),
+  miningGame:sprite([line(7,28,21,12,4),line(8,7,17,7,5),line(17,7,25,14,5),line(25,14,26,23,5)],"#b8c4d8",[[line(7,28,19,14,2),"#8a5a32"]]),
+  rhythmGame:sprite([E(10,24,5,4),E(23,21,5,4),R(12,6,3,18),R(25,4,3,17),R(12,5,16,5)],"#d3b7f0",[]),
+  raceGame:sprite([R(6,3,3,27),R(9,4,19,14)],"#f7f8fc",[[R(9,4,5,5),ink],[R(19,4,5,5),ink],[R(14,9,5,5),ink],[R(24,9,4,5),ink],[R(9,14,5,4),ink],[R(19,14,5,4),ink]]),
+  jumpGame:kotaSVG,
+  moleGame:arts["スライム"],
+  mergeGame:sprite([R(3,17,12,12),R(17,17,12,12),R(10,3,12,12)],"#4fb3a5",[[R(8,21,3,4),"#fff"],[R(22,21,3,4),"#fff"],[R(13,6,6,6),"#f5c65b"]]),
+  slideGame:sprite([R(3,3,12,12),R(17,3,12,12),R(3,17,12,12)],"#8fa8d0",[[R(8,6,2,6),ink],[R(21,6,5,2),ink],[R(22,8,3,4),ink],[R(7,20,5,6),ink]])
+ };
+ for(const [name,art] of Object.entries(icons)){
+  const b=document.querySelector(`#minigames button[onclick="${name}()"]`);
+  b.parentElement.insertAdjacentHTML("afterbegin",`<div class="miniIcon">${svgBox(art)}</div>`);
+ }
+}
+
 /* LINEシェア */
 async function shareResult(){
  const message="こたどんWORLDで冒険中！\nレベル："+d.level+"\n討伐数："+d.totalKills+"\nCOIN："+d.coin+"\n一緒に冒険しよう！";
@@ -1496,7 +1522,7 @@ function startApp(){
  renderStats();
  if(d.character&&!characterTypes[d.character])d.character="hero";
  $("loginHero").innerHTML=characterSVG(d.character);
- updatePlayerDisplay();drawShop();drawAchievements();
+ updatePlayerDisplay();drawShop();drawAchievements();miniIcons();
  $("homeKota").innerHTML=kotaSVG;
  $("kotaTalk").textContent="こたどんだよ。冒険にはボクもついていくね！";
  setupControls();
