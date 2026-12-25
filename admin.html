@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>こたどんWORLD 管理画面</title>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:640px;padding:12px;background:#101827;color:#f5f7fb;font-family:system-ui,"Meiryo",sans-serif}
+h1{font-size:20px;color:#f5c65b;margin:4px 0 10px}h2{font-size:16px;margin:16px 0 8px}
+button,input,select{font:inherit;min-height:44px;border-radius:8px;border:1px solid #627d9c;background:#304966;color:#fff;padding:8px 12px}
+input,select{background:#0b1220;width:100%}
+button:disabled{opacity:.4}
+.card{background:#1c2940;border:1px solid #435875;border-radius:10px;padding:12px;margin:8px 0}
+.row{display:flex;gap:8px;align-items:center;margin:8px 0}.row>*{flex:1;min-width:0}
+.muted{color:#aabbd1;font-size:12px}.red{color:#ef7777}
+.tabs{display:flex;gap:8px}.tabs button{flex:1}.on{background:#795b28;border-color:#f5c65b}
+.id{word-break:break-all;user-select:all;background:#0b1220;padding:10px;border-radius:8px}
+#msg{position:sticky;top:0;background:#101827;color:#f5c65b;min-height:1.4em}
+</style></head><body>
+<h1>こたどんWORLD 管理画面</h1>
+<p id="msg" aria-live="polite">確認中…</p>
+<div id="app"></div>
+<script>
+const LIFF_ID="2013380660-GslC322q";
+const API="https://ctsixkrqxwrrasgkmvan.supabase.co/functions/v1/admin-api";
+const KEY="sb_publishable_jyo9ErPb0tb87FMWHaeu1w_W1b7dyNp"; // 公開してよいキー
+const ERRORS={conflict:"データが更新されていました。読み直しました。",coin_short:"COINが足りないので減らせません。",no_item:"そのアイテムは持っていません。",full:"持ち物がいっぱいです。",amount:"数字は1〜1000000で入力してください。",bad_token:"ログインの期限切れです。一度閉じて開き直してください。"};
+let data=null,tab="players",openId=null,busy=false;
+const $=id=>document.getElementById(id);
+const say=t=>$("msg").textContent=t;
+// 名前などは文字として入れる（HTMLとして実行させない）
+function el(tag,props,...kids){const e=Object.assign(document.createElement(tag),props||{});e.append(...kids.filter(k=>k!=null));return e}
+const button=(text,onclick,cls)=>el("button",{textContent:text,onclick,className:cls||""});
+
+async function api(body){
+ const res=await fetch(API,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify({...body,idToken:liff.getIDToken()})});
+ const json=await res.json().catch(()=>({}));
+ if(!res.ok)throw {status:res.status,...json};
+ return json;
+}
+async function load(){data=await api({action:"list"});render()}
+async function act(body,done){
+ if(busy)return;busy=true;say("保存中…");
+ try{await api(body);await load();say(done)}
+ catch(e){say(ERRORS[e.error]||"失敗しました（"+(e.status||"通信")+"）");if(e.status===409)await load().catch(()=>{})}
+ busy=false;
+}
+function render(){
+ const app=$("app");app.textContent="";
+ app.append(el("div",{className:"tabs"},
+  button("プレイヤー（"+data.players.length+"）",()=>{tab="players";render()},tab==="players"?"on":""),
+  button("グループ（"+data.groups.length+"）",()=>{tab="groups";render()},tab==="groups"?"on":""),
+  button("更新",()=>load().then(()=>say("読み直しました。")).catch(()=>say("読み込めませんでした。")))));
+ if(tab==="groups")return drawGroups(app);
+ if(!data.players.length)app.append(el("p",{textContent:"まだプレイヤーがいません。"}));
+ data.players.forEach(p=>app.append(playerCard(p)));
+}
+function playerCard(p){
+ const s=p.save,open=openId===p.id;
+ const card=el("div",{className:"card"},
+  el("b",{textContent:p.name+(p.banned?"（停止中）":""),className:p.banned?"red":""}),
+  el("div",{className:"muted",textContent:s?"Lv."+s.level+"　"+s.coin+" COIN　討伐 "+s.kills:"セーブデータなし"}),
+  button(open?"閉じる":"管理する",()=>{openId=open?null:p.id;render()}));
+ if(!open)return card;
+ if(s){
+  const amount=el("input",{type:"number",min:1,max:1000000,placeholder:"COINの数"});
+  const coin=sign=>{const n=Number(amount.value);if(!Number.isInteger(n)||n<1||n>1000000)return say(ERRORS.amount);
+   if(confirm(p.name+" さんのCOINを "+(sign>0?"+":"-")+n+" しますか？"))act({action:"coin",playerId:p.id,rev:s.rev,amount:sign*n},"COINを変更しました。")};
+  card.append(el("h2",{textContent:"COIN"}),amount,el("div",{className:"row"},button("増やす",()=>coin(1)),button("減らす",()=>coin(-1))));
+  const select=(list,value)=>{const e=el("select",{},...list.map(n=>el("option",{value:n,textContent:n||"なし"})));e.value=value;return e};
+  const item=select(data.items,data.items[0]);
+  const giveTake=remove=>act({action:"item",playerId:p.id,rev:s.rev,item:item.value,remove},remove?"1個減らしました。":"1個渡しました。");
+  const count={};s.inventory.forEach(n=>count[n]=(count[n]||0)+1);
+  card.append(el("h2",{textContent:"アイテム"}),
+   el("div",{className:"muted",textContent:Object.entries(count).map(([n,c])=>n+"×"+c).join("、")||"何も持っていません"}),
+   item,el("div",{className:"row"},button("1個渡す",()=>giveTake(false)),button("1個減らす",()=>giveTake(true))));
+  const weapon=select(data.weapons,s.weapon),armor=select(data.armors,s.armor);
+  card.append(el("h2",{textContent:"装備"}),el("div",{className:"row"},weapon,armor),
+   button("装備を保存",()=>act({action:"gear",playerId:p.id,rev:s.rev,weapon:weapon.value,armor:armor.value},"装備を変更しました。")));
+  const history=el("div",{className:"muted"});
+  card.append(el("h2",{textContent:"ログインボーナス履歴（LINE Botで受け取った分）"}),
+   button("表示する",async()=>{try{const r=await api({action:"history",playerId:p.id});history.textContent="";
+    if(!r.rows.length)history.textContent="履歴はありません。";
+    r.rows.forEach(x=>history.append(el("div",{textContent:x.reward_date+"　"+x.streak+"日目　+"+x.coin+" COIN"})))}catch(e){say("履歴を読めませんでした。")}}),history);
+ }
+ card.append(el("h2",{textContent:"利用停止"}),el("p",{className:"muted",textContent:"停止すると、クラウドセーブとBotのログイン・プロフィールが使えなくなります。"}),
+  button(p.banned?"停止を解除":"このプレイヤーを停止",()=>{if(confirm(p.name+" さんを"+(p.banned?"解除":"停止")+"しますか？"))act({action:"ban",playerId:p.id,banned:!p.banned},"変更しました。")}));
+ return card;
+}
+function drawGroups(app){
+ if(!data.groups.length)app.append(el("p",{textContent:"Botがいるグループの記録はまだありません。グループで何か発言すると記録されます。"}));
+ data.groups.forEach(g=>{
+  const name=el("input",{value:g.name||"",maxLength:40,placeholder:"メモ（グループ名など）"});
+  app.append(el("div",{className:"card"},el("div",{className:"muted",textContent:"ID …"+g.line_group_id.slice(-6)+"　記録日 "+g.created_at.slice(0,10)}),
+   name,button("メモを保存",()=>act({action:"group",groupId:g.id,name:name.value},"保存しました。"))));
+ });
+}
+async function start(){
+ try{
+  await liff.init({liffId:LIFF_ID});
+  if(!liff.isInClient())return say("管理画面はLINEの中で開いてください。");
+  if(!liff.isLoggedIn())return liff.login({redirectUri:location.href});
+  await load();say("");
+ }catch(e){
+  if(e.error==="not_admin"){
+   say("このアカウントは管理者ではありません。");
+   $("app").append(el("p",{textContent:"自分を管理者にする場合は、下のIDを Supabase の Secrets「ADMIN_LINE_IDS」に登録して、開き直してください。"}),el("p",{className:"id",textContent:e.yourId}));
+  }else say(ERRORS[e.error]||"読み込めませんでした（"+(e.status||"通信エラー")+"）。admin-api の設定を確認してください。");
+ }
+}
+start();
+</script>
+</body></html>
