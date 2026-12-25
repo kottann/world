@@ -98,13 +98,15 @@ function drawGroups(app){
 async function start(){
  try{
   await liff.init({liffId:LIFF_ID});
-  if(!liff.isInClient())return say("管理画面はLINEの中で開いてください。");
-  if(!liff.isLoggedIn())return liff.login({redirectUri:location.href});
+   if(!liff.isLoggedIn())return liff.login({redirectUri:location.href});
   await load();say("");
  }catch(e){
   if(e.error==="not_admin"){
    say("このアカウントは管理者ではありません。");
    $("app").append(el("p",{textContent:"自分を管理者にする場合は、下のIDを Supabase の Secrets「ADMIN_LINE_IDS」に登録して、開き直してください。"}),el("p",{className:"id",textContent:e.yourId}));
+  }else if(e.error==="bad_token"&&!liff.isInClient()){
+   say("ログインの期限が切れました。");
+   $("app").append(button("LINEでログインし直す",()=>{liff.logout();liff.login({redirectUri:location.href})}));
   }else say(ERRORS[e.error]||"読み込めませんでした（"+(e.status||"通信エラー")+"）。admin-api の設定を確認してください。");
  }
 }
