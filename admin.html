@@ -24,8 +24,9 @@ button:disabled{opacity:.4}
 const LIFF_ID="2013380660-GslC322q";
 const API="https://ctsixkrqxwrrasgkmvan.supabase.co/functions/v1/admin-api";
 const KEY="sb_publishable_jyo9ErPb0tb87FMWHaeu1w_W1b7dyNp"; // 公開してよいキー
-const ERRORS={conflict:"データが更新されていました。読み直しました。",coin_short:"COINが足りないので減らせません。",no_item:"そのアイテムは持っていません。",full:"持ち物がいっぱいです。",amount:"数字は1〜1000000で入力してください。",bad_token:"ログインの期限切れです。一度閉じて開き直してください。"};
-let data=null,tab="players",openId=null,busy=false;
+const ERRORS={name:"名前は1〜12文字で入力してください。",gift:"数字は1〜10000で入力してください。",conflict:"データが更新されていました。読み直しました。",coin_short:"COINが足りないので減らせません。",no_item:"そのアイテムは持っていません。",full:"持ち物がいっぱいです。",amount:"数字は1〜1000000で入力してください。",bad_token:"ログインの期限切れです。一度閉じて開き直してください。"};
+let data=null,tab="players",openId=null,busy=false,query="",order="new";
+const jstDay=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10);
 const $=id=>document.getElementById(id);
 const say=t=>$("msg").textContent=t;
 // 名前などは文字として入れる（HTMLとして実行させない）
@@ -41,7 +42,7 @@ async function api(body){
 async function load(){data=await api({action:"list"});render()}
 async function act(body,done){
  if(busy)return;busy=true;say("保存中…");
- try{await api(body);await load();say(done)}
+ try{const r=await api(body);await load();say(r.count!==undefined?r.count+"人"+done:done)}
  catch(e){say(ERRORS[e.error]||"失敗しました（"+(e.status||"通信")+"）");if(e.status===409)await load().catch(()=>{})}
  busy=false;
 }
@@ -53,7 +54,26 @@ function render(){
   button("更新",()=>load().then(()=>say("読み直しました。")).catch(()=>say("読み込めませんでした。")))));
  if(tab==="groups")return drawGroups(app);
  if(!data.players.length)app.append(el("p",{textContent:"まだプレイヤーがいません。"}));
- data.players.forEach(p=>app.append(playerCard(p)));
+ const saved=data.players.filter(p=>p.save);
+ app.append(el("div",{className:"card",textContent:"セーブあり "+saved.length+"人　全員のCOIN合計 "+saved.reduce((a,p)=>a+p.save.coin,0)+"　今日ログインボーナスを受け取った人 "+saved.filter(p=>p.save.lastLogin===jstDay()).length+"人"}));
+ const gift=el("input",{type:"number",min:1,max:10000,placeholder:"全員に配るCOIN"});
+ app.append(el("div",{className:"row"},gift,button("全員に配る",()=>{const n=Number(gift.value);
+  if(!Number.isInteger(n)||n<1||n>10000)return say(ERRORS.gift);
+  if(confirm("停止中を除く全員に "+n+" COINを配ります。よろしいですか？"))act({action:"giftAll",amount:n},"に配りました。")})));
+ const search=el("input",{placeholder:"名前で検索",value:query});
+ const sort=el("select",{},...[["new","新しい順"],["coin","COINが多い順"],["level","レベルが高い順"]].map(([v,n])=>el("option",{value:v,textContent:n})));
+ sort.value=order;
+ const list=el("div");
+ const draw=()=>{
+  list.textContent="";
+  const shown=data.players.filter(p=>p.name.includes(query));
+  if(order!=="new")shown.sort((a,b)=>(b.save?.[order]||0)-(a.save?.[order]||0));
+  shown.forEach(p=>list.append(playerCard(p)));
+  if(!shown.length)list.append(el("p",{textContent:"見つかりません。"}));
+ };
+ search.oninput=()=>{query=search.value.trim();draw()};
+ sort.onchange=()=>{order=sort.value;draw()};
+ app.append(el("div",{className:"row"},search,sort),list);draw();
 }
 function playerCard(p){
  const s=p.save,open=openId===p.id;
@@ -63,6 +83,11 @@ function playerCard(p){
   button(open?"閉じる":"管理する",()=>{openId=open?null:p.id;render()}));
  if(!open)return card;
  if(s){
+  card.append(el("div",{className:"muted",textContent:"連続ログイン "+s.streak+"日（最後："+(s.lastLogin||"なし")+"）　達成クエスト "+s.quests+"件"}),
+   el("div",{className:"muted",textContent:"倒した敵："+(Object.entries(s.killList).map(([n,c])=>n+"×"+c).join("、")||"なし")}));
+  const rename=el("input",{value:p.name,maxLength:12});
+  card.append(el("h2",{textContent:"名前"}),rename,button("名前を変更",()=>act({action:"rename",playerId:p.id,rev:s.rev,name:rename.value},"名前を変更しました。")));
+  card.append(el("h2",{textContent:"今日の上限"}),button("ミニゲーム回数と獲得上限をリセット",()=>{if(confirm(p.name+" さんの今日の上限をリセットしますか？"))act({action:"resetLimits",playerId:p.id,rev:s.rev},"リセットしました。")}));
   const amount=el("input",{type:"number",min:1,max:1000000,placeholder:"COINの数"});
   const coin=sign=>{const n=Number(amount.value);if(!Number.isInteger(n)||n<1||n>1000000)return say(ERRORS.amount);
    if(confirm(p.name+" さんのCOINを "+(sign>0?"+":"-")+n+" しますか？"))act({action:"coin",playerId:p.id,rev:s.rev,amount:sign*n},"COINを変更しました。")};
@@ -78,9 +103,10 @@ function playerCard(p){
   card.append(el("h2",{textContent:"装備"}),el("div",{className:"row"},weapon,armor),
    button("装備を保存",()=>act({action:"gear",playerId:p.id,rev:s.rev,weapon:weapon.value,armor:armor.value},"装備を変更しました。")));
   const history=el("div",{className:"muted"});
-  card.append(el("h2",{textContent:"ログインボーナス履歴（LINE Botで受け取った分）"}),
+  card.append(el("h2",{textContent:"履歴（管理者の変更・Botのログインボーナス）"}),
    button("表示する",async()=>{try{const r=await api({action:"history",playerId:p.id});history.textContent="";
-    if(!r.rows.length)history.textContent="履歴はありません。";
+    if(!r.rows.length&&!r.changes.length)history.textContent="履歴はありません。";
+    r.changes.forEach(x=>history.append(el("div",{textContent:new Date(x.created_at).toLocaleString("ja-JP")+"　"+x.reason+" "+(x.amount>0?"+":"")+x.amount+" COIN"})));
     r.rows.forEach(x=>history.append(el("div",{textContent:x.reward_date+"　"+x.streak+"日目　+"+x.coin+" COIN"})))}catch(e){say("履歴を読めませんでした。")}}),history);
  }
  card.append(el("h2",{textContent:"利用停止"}),el("p",{className:"muted",textContent:"停止すると、クラウドセーブとBotのログイン・プロフィールが使えなくなります。"}),
