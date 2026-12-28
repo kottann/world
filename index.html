@@ -1666,19 +1666,34 @@ async function shareResult(){
 
 /* 起動 */
 /* LINE（LIFF）の中で開いたときだけ遊べるようにする */
-function showLineOnly(failed){
+function showLineOnly(failed,notAdmin){
  document.body.innerHTML=`<div style="max-width:420px;margin:12vh auto;padding:24px;text-align:center;border:2px solid #f5c65b;border-radius:16px;background:#1c2940">
   <svg viewBox="0 0 32 32" width="128" height="128" shape-rendering="crispEdges" role="img" aria-label="こたどん">${kotaSVG}</svg>
   <h1 style="font-size:20px;color:#f5c65b">${failed?"読み込めませんでした":"LINEで遊んでね"}</h1>
   <p>${failed?"通信状態を確認して、もう一度開いてください。":"こたどんWORLDは、スマホのLINEの中でだけ遊べます。"}</p>
-  <p><a href="https://liff.line.me/${LIFF_ID}" style="display:block;padding:14px;border-radius:10px;background:#06c755;color:#fff;font-weight:700;text-decoration:none">LINEで開く</a></p></div>`;
+  <p><a href="https://liff.line.me/${LIFF_ID}" style="display:block;padding:14px;border-radius:10px;background:#06c755;color:#fff;font-weight:700;text-decoration:none">LINEで開く</a></p>
+  ${failed?"":notAdmin?`<p class="muted">このアカウントは管理者ではありません。</p><button onclick="liff.logout();location.reload()">ログアウト</button>`:`<button onclick="adminLogin()">管理者ログイン（PC）</button>`}</div>`;
 }
 function initialize(){
  $("loginBox").classList.add("hidden");$("loading").classList.remove("hidden");
  initLiff().then(()=>{
-  if(!liff.isInClient())return showLineOnly();
-  startApp();
+  if(liff.isInClient())return startApp();
+  return openForAdmin();
  }).catch(e=>{console.warn(e);showLineOnly(true)});
+}
+/* PCのブラウザは管理者だけ */
+function adminLogin(){liff.login({redirectUri:location.href.split("#")[0]})}
+async function openForAdmin(){
+ if(!liff.isLoggedIn())return showLineOnly();
+ try{
+  const r=await api({action:"load"});
+  if(r.admin)return startApp();
+  showLineOnly(false,true);
+ }catch(e){
+  // ログインの期限切れは、ログインし直してもらう
+  if(e.status===401||e.status==="noid"){liff.logout();return showLineOnly()}
+  showLineOnly(true);
+ }
 }
 function startApp(){
  renderStats();
