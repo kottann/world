@@ -189,6 +189,7 @@ body.sub #bottomNav{display:none}
  </div>
  <div class="panel hidden" id="mapPanel">
   <div class="row"><h2 id="areaName" style="margin:0"></h2><button onclick="leaveArea()">エリア選択へ</button></div>
+  <p id="goalText" class="gold" style="text-align:center;font-weight:700"></p>
   <p id="mapMsg"></p>
   <canvas id="map" width="176" height="176"></canvas>
   <div class="pad">
@@ -892,7 +893,7 @@ function endBattle(){
  $("battleCommands").classList.add("hidden");$("battleItemList").classList.add("hidden");
  $("battleClose").classList.remove("hidden");save();
 }
-function closeBattle(){$("battle").classList.add("hidden");enemy=null;drawBosses();if($("tower").classList.contains("active"))drawTower()}
+function closeBattle(){$("battle").classList.add("hidden");enemy=null;drawBosses();drawGoal();if($("tower").classList.contains("active"))drawTower()}
 function hitEnemy(damage,label){
  enemy.hp=Math.max(0,enemy.hp-damage);
  anim("playerArt","lungeR");anim("enemyArt","hit");
@@ -957,6 +958,7 @@ async function winBattle(text){
  if(r)$("homeRecord").textContent="最後の討伐："+m.name+" / "+r.coin+" COIN獲得";
  endBattle();checkAchievements();
  if(r&&r.cleared)showEnding();
+ else if(r&&r.treasure)showAreaClear(r.treasure);
 }
 function addExp(amount){
  d.exp+=amount;
@@ -966,6 +968,21 @@ function addExp(amount){
 }
 
 /* 探索マップ */
+// エリアのゴール：敵を5匹倒すと奥にボスが現れる
+function goalState(id){
+ const i=BOSSES.findIndex(b=>b.area===id),got=storyOf(d).treasures,kills=areaKills(id);
+ const state=got.includes(BOSSES[i].treasure)?"clear":got.length<i?"locked":kills<5?"hunt":"boss";
+ return {i,boss:BOSSES[i],state,kills};
+}
+function drawGoal(){
+ if(!field)return;
+ const g=goalState(field.id),dx=field.goal.x-field.p.x,dy=field.goal.y-field.p.y;
+ const way=(dx>0?"右":dx<0?"左":"")+(dy>0?"下":dy<0?"上":"");
+ $("goalText").textContent=g.state==="clear"?"エリアクリア！「"+g.boss.treasure+"」を入手済み"
+  :g.state==="locked"?"目標：先に「"+BOSSES[g.i-1].name+"」を倒そう"
+  :g.state==="hunt"?"目標：敵を倒す "+g.kills+"/5匹"
+  :"目標："+(way?way+"の奥にいる":"")+"「"+g.boss.name+"」を倒せ！";
+}
 const W=22,H=18,VIEW=11,TS=16;
 const areas={
  forest:{name:"はじまりの森",seed:7,ground:"#4f8a4c",dot:"#5c9c57",wall:"tree",gather:"森の薬草",chest:{coin:80}},
@@ -988,6 +1005,7 @@ function buildMap(id){
    if(!wall[y][x]&&!seen.has(k)){seen.add(k);queue.push({x,y});if(Math.abs(x-3)+Math.abs(y-3)>3)cells.push({x,y})}
   }
  }
+ const goal=cells.pop();
  const take=()=>cells.splice(Math.floor(rnd()*cells.length),1)[0];
  const objects=[];
  for(let i=0;i<2;i++)objects.push({type:"chest",id:id+"-chest"+i,...take()});
@@ -997,7 +1015,7 @@ function buildMap(id){
  objects.push({type:"event",id:id+"-event",...take()});
  const foes=[];
  for(let i=0;i<5;i++)foes.push({...take(),name:monsters[id][i%monsters[id].length].name,back:0});
- return {id,wall,objects,foes,start};
+ return {id,wall,objects,foes,start,goal};
 }
 const maps={};
 function enterArea(id){
@@ -1008,7 +1026,7 @@ function enterArea(id){
  $("areaName").textContent=areas[id].name;
  $("areaPanel").classList.add("hidden");$("mapPanel").classList.remove("hidden");
  $("mapMsg").textContent="こたどん「気をつけて進もうね！」";
- document.body.classList.add("exploring");window.scrollTo(0,0);
+ document.body.classList.add("exploring");window.scrollTo(0,0);drawGoal();
  if(!looping){looping=true;requestAnimationFrame(loop)}
 }
 function leaveArea(){field=null;held=null;document.body.classList.remove("exploring");$("mapPanel").classList.add("hidden");$("areaPanel").classList.remove("hidden")}
@@ -1024,6 +1042,12 @@ function move(dir){
  field.k={...field.p};field.p={x,y};
  d.pos=d.pos||{};d.pos[field.id]={x,y};
  const msg=t=>$("mapMsg").textContent=t;
+ drawGoal();
+ if(x===field.goal.x&&y===field.goal.y){
+  const g=goalState(field.id);held=null;save();
+  if(g.state==="boss")return fightBoss(g.i);
+  return msg(g.state==="clear"?"クリアの旗が立っている。":g.state==="locked"?"祭壇は固く閉ざされている…":"祭壇は封印されている。あと"+(5-g.kills)+"匹倒そう。");
+ }
  const foe=field.foes.find(f=>f.back<=Date.now()&&f.x===x&&f.y===y);
  if(foe){foe.back=Date.now()+30000;save();return beginBattle(field.id,foe.name)}
  const o=field.objects.find(o=>o.x===x&&o.y===y&&!used(o));
@@ -1076,6 +1100,13 @@ function loop(time){
   else if(o.type==="spring"){r("#c9d4e8",1,4,14,11);r("#4aa8e8",3,6,10,7);r("#d8f3ff",blink?5:9,8,3,1)}
   else{r("#7a4a9a",4,7,8,8);r("#e8b98b",5,3,6,5);r("#c29a4a",3,2,10,2)}
  });
+ {
+  const g=goalState(field.id),[px,py]=at(field.goal),r=(col,a,b,w,h)=>tile(c,px,py,col,a,b,w,h);
+  r("#c9d4e8",0,11,16,5);r("#7d8799",2,13,12,2);
+  if(g.state==="boss")c.drawImage(image(g.boss.name,arts[g.boss.name]),px-4,py-9+Math.floor(time/500)%2,24,24);
+  else if(g.state==="clear"){r("#5b3b24",7,1,2,11);r("#e5484d",9,1,6,5)}
+  else{r("#56616f",4,3,8,8);r("#f5c65b",7,5,2,4)}
+ }
  field.foes.forEach(f=>{
   if(f.back>Date.now())return;const [px,py]=at(f);
   c.drawImage(image(f.name,arts[f.name]),px,py+(Math.floor(time/500)%2),16,16);
@@ -1242,8 +1273,8 @@ function areaKills(area){return monsters[area].reduce((n,m)=>n+(d.kills[m.name]|
 function drawBosses(){
  const got=storyOf(d).treasures;
  $("bossList").innerHTML=BOSSES.map((b,i)=>{
-  const done=got.includes(b.treasure),kills=areaKills(b.area),open=got.length>=i&&kills>=5;
-  return `<div class="card row"><div><b>${b.name}</b><div class="muted">${done?"「"+b.treasure+"」を入手済み":got.length<i?"前のボスを倒すと挑戦できる":areas[b.area].name+"の敵を"+Math.min(kills,5)+"/5匹倒すと挑戦できる"}</div></div><button style="flex:0 0 auto" onclick="fightBoss(${i})" ${open?"":"disabled"}>${done?"再戦":"挑む"}</button></div>`;
+  const done=got.includes(b.treasure),kills=areaKills(b.area),open=got.length>=i;
+  return `<div class="card row"><div><b>${b.name}</b><div class="muted">${done?"「"+b.treasure+"」を入手済み":got.length<i?"前のボスを倒すと挑戦できる":kills<5?areas[b.area].name+"の敵を"+kills+"/5匹倒すと、奥に現れる":areas[b.area].name+"の奥で待っている！"}</div></div><button style="flex:0 0 auto" onclick="${done?`fightBoss(${i})`:`enterArea('${b.area}')`}" ${open?"":"disabled"}>${done?"再戦":"向かう"}</button></div>`;
  }).join("");
 }
 function fightBoss(i){const b=BOSSES[i];fullHeal();startFight({name:b.name,...bossStats[b.name]},b.area)}
@@ -1267,6 +1298,21 @@ function showEnding(){
  $("ending").classList.remove("hidden");
 }
 function closeEnding(){$("ending").classList.add("hidden");closeBattle()}
+function showAreaClear(treasure){
+ const next=BOSSES[storyOf(d).treasures.length];
+ $("ending").querySelector(".inner").innerHTML=`<h2 class="gold">エリアクリア！</h2><svg viewBox="0 0 32 32" shape-rendering="crispEdges">${kotaSVG}</svg>
+ <p>「${treasure}」を手に入れた！（${storyOf(d).treasures.length}/3）</p>
+ <p>こたどん「${next?"次は"+areas[next.area].name+"だよ！":"宝玉がそろったね！ 塔の扉が開いたよ！"}」</p>
+ <button class="primary" style="width:100%" onclick="nextGoal()">${next?areas[next.area].name+"へ進む":"魔王の塔へ"}</button>
+ <button style="width:100%;margin-top:8px" onclick="closeEnding()">このまま探索する</button>`;
+ $("ending").classList.remove("hidden");
+}
+function nextGoal(){
+ const next=BOSSES[storyOf(d).treasures.length];
+ closeEnding();
+ if(!next)return go("tower");
+ leaveArea();enterArea(next.area);
+}
 
 /* ページ切り替え（URLが ?p=〇〇 の専用ページになる） */
 let PAGE="";
