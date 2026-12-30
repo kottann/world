@@ -139,6 +139,10 @@ button{transition:transform .08s,filter .15s}button:active{transform:scale(.94);
 @keyframes defeat{to{opacity:0;transform:scale(.3) rotate(25deg);visibility:hidden}}
 @keyframes floatUp{to{opacity:0;transform:translateY(-30px)}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#enemyArt.defeat{visibility:hidden}}
+#chatList{max-height:46vh;overflow-y:auto;margin:8px 0}
+.msg{max-width:82%;margin:6px 0;padding:8px 12px;border-radius:12px;background:#263752;white-space:pre-wrap;word-break:break-word}
+.msg.user{margin-left:auto;background:#1f6b45}
+#chatText{width:100%;font:inherit;background:#0b1220;color:#fff;border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:8px}
 </style>
 </head>
 <body>
@@ -248,7 +252,7 @@ button{transition:transform .08s,filter .15s}button:active{transform:scale(.94);
   <button onclick="show('items')">持ち物</button><button onclick="show('character')">キャラクター</button>
   <button onclick="show('quest')">クエスト</button><button onclick="show('bestiary')">モンスター図鑑</button>
   <button onclick="show('profile')">プロフィール</button><button onclick="show('achievements')">称号・実績</button>
-  <button onclick="go('mini')">ミニゲーム</button><button onclick="show('ranking')">ランキング</button>
+  <button onclick="go('mini')">ミニゲーム</button><button onclick="show('ranking')">ランキング</button><button id="chatButton" onclick="go('support')">運営とチャット</button>
  </div></div>
 </section>
 
@@ -281,6 +285,13 @@ button{transition:transform .08s,filter .15s}button:active{transform:scale(.94);
  </div>
 </section>
 <section id="tower" class="page"><div class="panel"><h2>魔王の塔</h2><div id="towerInfo"></div></div></section>
+<section id="support" class="page"><div class="panel"><h2>運営とチャット</h2>
+ <p class="muted">不具合の報告や要望を送れます。パスワードや電話番号などの個人情報、お金のやり取りは書かないでね。</p>
+ <div id="chatList"></div>
+ <textarea id="chatText" maxlength="200" rows="3" placeholder="メッセージ（200文字まで）"></textarea>
+ <button class="primary" style="width:100%" id="chatSend" onclick="sendChat()">送る</button>
+ <button style="width:100%;margin-top:8px" onclick="go('support')">返事を確認する（更新）</button>
+</div></section>
 <section id="ranking" class="page"><div class="panel"><h2>ランキング</h2><div class="grid3" id="rankTabs"></div><div id="rankingInfo"></div></div></section>
 </main>
 
@@ -382,7 +393,7 @@ function loadData(){
 }
 let d=loadData(),enemy=null;
 /* ECONOMY-START：COINと持ち物の計算。LINEの人はサーバーで、ゲストはこの端末で同じコードを実行する */
-const MONEY_KEYS=["coin","totalEarned","inventory","gear","streak","lastLogin","completed","bj","hl","mini","earned","opened","daily","story","title"];
+const MONEY_KEYS=["coin","totalEarned","inventory","gear","streak","lastLogin","completed","bj","hl","mini","earned","opened","daily","story","title","chat"];
 const EARN_CAP=1000; // 戦闘とミニゲームでもらえる1日の上限
 const PRICES={"回復薬":20,"上回復薬":80,"全回復薬":250,"魔力の水":60,"上魔力の水":200,"ひのきの棒":50,"鉄の剣":250,"鋼の剣":800,"英雄の剣":3000,"伝説の剣":12000,"かわのよろい":80,"鉄の鎧":350,"鋼の鎧":900,"英雄の鎧":3500,"伝説の鎧":13000,"こたどんリボン":500,"こたどん帽子":800,"こたどんマフラー":1500,"こたどん王冠":5000};
 const SELL={"小魚":5,"虹色の魚":30,"ぬしの魚":100,"宝石の原石":80,"森の薬草":10,"鉄鉱石":25,"古代の欠片":60,"星のしずく":100};
@@ -526,6 +537,14 @@ function applyOp(d,op,args,rand,today){
   if(!own(PRICES,a.name))return no("その商品はありません。");
   if(d.coin<PRICES[a.name])return no("COINが足りません。");
   d.coin-=PRICES[a.name];d.inventory.push(a.name);return ok();
+ }
+ // 運営とのチャット（新しい30件だけ残す）
+ if(op==="say"){
+  const text=typeof a.text==="string"?a.text.trim():"";
+  if(!text||text.length>200)return no("メッセージは1〜200文字で入力してください。");
+  const chat=d.chat||[];
+  if(chat.length>=10&&chat.slice(-10).every(m=>m.from==="user"))return no("返事が来るまで少し待ってね。");
+  d.chat=[...chat,{from:"user",text,at:new Date().toISOString()}].slice(-30);return ok();
  }
  if(op==="sell"){
   if(!own(SELL,a.name)||has(a.name)<0)return no("売れるアイテムがありません。");
@@ -711,6 +730,7 @@ function renderStats(){
  const need=d.level*50;
  $("expText").textContent=d.exp+"/"+need;
  $("expBar").style.width=Math.min(100,d.exp/need*100)+"%";
+ drawChatBadge();
  $("shopCoin").textContent=d.coin;$("casinoCoin").textContent=d.coin;
 }
 function show(id){
@@ -731,6 +751,7 @@ function show(id){
  if(id==="profile")drawProfile();
  if(id==="achievements")drawAchievements();
  if(id==="ranking")drawRanking();
+ if(id==="support")drawChat();
  if(id==="tower")drawTower();
  if(id==="adventure")drawBosses();
  renderStats();
@@ -1431,6 +1452,30 @@ function checkAchievements(){
  });
  save();
 }
+// 運営からの返事がまだ未読かどうか
+function chatUnread(){
+ const last=(d.chat||[]).slice(-1)[0];
+ let seen="";try{seen=localStorage.getItem("kw_chatSeen")||""}catch(e){}
+ return !!last&&last.from==="admin"&&last.at>seen;
+}
+function drawChatBadge(){
+ $("chatButton").textContent="運営とチャット"+(chatUnread()?"（新着）":"");
+}
+function drawChat(){
+ const chat=d.chat||[];
+ $("chatList").innerHTML=chat.map(m=>`<div class="msg ${m.from==="user"?"user":""}"><div class="muted">${m.from==="user"?"自分":"運営"}　${safe(new Date(m.at).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}))}</div>${safe(m.text)}</div>`).join("")||'<p class="muted">まだメッセージはありません。</p>';
+ $("chatList").scrollTop=$("chatList").scrollHeight;
+ if(chat.length){try{localStorage.setItem("kw_chatSeen",chat[chat.length-1].at)}catch(e){}}
+ drawChatBadge();
+}
+async function sendChat(){
+ const text=$("chatText").value.trim();
+ if(!text)return toast("メッセージを入力してください。");
+ $("chatSend").disabled=true;
+ const r=await money("say",{text});
+ $("chatSend").disabled=false;
+ if(r){$("chatText").value="";drawChat()}
+}
 function drawAchievements(){
  const titles=TITLES.map((t,i)=>{
   const can=t.check(d),on=d.title===t.name;
@@ -1515,7 +1560,7 @@ function route(){
  // LIFFの初期化でURLが整ったあとに読み取る
  PAGE=new URLSearchParams(location.search).get("p")||"";
  const [kind,game]=PAGE.split("-");
- const sub=["adventure","tower","casino","mini","shop"].includes(kind);
+ const sub=["adventure","tower","casino","mini","shop","support"].includes(kind);
  document.body.classList.toggle("sub",sub);
  $("backBtn").classList.toggle("hidden",!sub);
  if(!sub)return show("home");
