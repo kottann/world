@@ -120,6 +120,25 @@ body.sub #bottomNav{display:none}
 #ending.hidden{display:none}
 #ending .inner{max-width:420px;margin:auto}#ending svg{width:150px;height:150px}
 .rank.me{border-color:var(--gold)}
+.page.active{animation:fadeIn .3s}
+.card{animation:rise .3s backwards}
+button{transition:transform .08s,filter .15s}button:active{transform:scale(.94);filter:brightness(1.3)}
+.hero svg,#playerArt svg,#enemyArt svg,.kota,#ending svg,.miniIcon svg,.shopIcon svg,header img,.damageNone{animation:bob 1.8s ease-in-out infinite}
+.shopIcon{flex:0 0 48px}.shopIcon+div{flex:1}.shopIcon svg{width:48px;height:48px}
+#playerArt,#enemyArt{position:relative}
+.appear{animation:appear .4s}
+.appear.hit{animation:hit .35s}
+#enemyArt.defeat{animation:defeat .6s forwards}
+.damage{position:absolute;left:0;right:0;top:0;text-align:center;font-size:22px;color:#fff;text-shadow:0 0 4px #c0392b,0 2px 0 #000;animation:floatUp .7s forwards;pointer-events:none}
+.popIn{animation:appear .3s}
+.bar span{transition:width .4s}
+@keyframes fadeIn{from{opacity:0}}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+@keyframes bob{50%{transform:translateY(-5px)}}
+@keyframes appear{from{opacity:0;transform:scale(.6)}}
+@keyframes defeat{to{opacity:0;transform:scale(.3) rotate(25deg);visibility:hidden}}
+@keyframes floatUp{to{opacity:0;transform:translateY(-30px)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}#enemyArt.defeat{visibility:hidden}}
 </style>
 </head>
 <body>
@@ -188,7 +207,7 @@ body.sub #bottomNav{display:none}
  <button class="primary" style="width:100%;margin-top:8px" onclick="go('tower')">魔王の塔へ</button>
  </div>
  <div class="panel hidden" id="mapPanel">
-  <div class="row"><h2 id="areaName" style="margin:0"></h2><button onclick="leaveArea()">エリア選択へ</button></div>
+  <div class="row"><h2 id="areaName" style="margin:0"></h2><button id="leaveButton" onclick="leaveArea()">エリア選択へ</button></div>
   <p id="goalText" class="gold" style="text-align:center;font-weight:700"></p>
   <p id="mapMsg"></p>
   <canvas id="map" width="176" height="176"></canvas>
@@ -196,7 +215,7 @@ body.sub #bottomNav{display:none}
    <span></span><button data-dir="up" aria-label="上へ">▲</button><span></span>
    <button data-dir="left" aria-label="左へ">◀</button><button data-dir="down" aria-label="下へ">▼</button><button data-dir="right" aria-label="右へ">▶</button>
   </div>
-  <p class="muted">矢印キー・WASD・下のボタンで移動。魔物に触れると戦闘。宝箱・光る草や鉱石・青い泉もあります。</p>
+  <p class="muted">矢印キー・WASD・下のボタンで移動。階段で次の階へ。自分が1歩動くと敵も1歩動きます。魔物に触れると戦闘。宝箱・光る草や鉱石・青い泉もあります。</p>
  </div>
 </section>
 
@@ -365,17 +384,19 @@ let d=loadData(),enemy=null;
 /* ECONOMY-START：COINと持ち物の計算。LINEの人はサーバーで、ゲストはこの端末で同じコードを実行する */
 const MONEY_KEYS=["coin","totalEarned","inventory","gear","streak","lastLogin","completed","bj","hl","mini","earned","opened","daily","story","title"];
 const EARN_CAP=1000; // 戦闘とミニゲームでもらえる1日の上限
-const PRICES={"回復薬":20,"ひのきの棒":50,"かわのよろい":80,"鉄の剣":250,"鉄の鎧":350,"魔力の水":60};
+const PRICES={"回復薬":20,"上回復薬":80,"全回復薬":250,"魔力の水":60,"上魔力の水":200,"ひのきの棒":50,"鉄の剣":250,"鋼の剣":800,"英雄の剣":3000,"伝説の剣":12000,"かわのよろい":80,"鉄の鎧":350,"鋼の鎧":900,"英雄の鎧":3500,"伝説の鎧":13000,"こたどんリボン":500,"こたどん帽子":800,"こたどんマフラー":1500,"こたどん王冠":5000};
 const SELL={"小魚":5,"虹色の魚":30,"ぬしの魚":100,"宝石の原石":80,"森の薬草":10,"鉄鉱石":25,"古代の欠片":60,"星のしずく":100};
-const SLOT={"ひのきの棒":"weapon","鉄の剣":"weapon","かわのよろい":"armor","鉄の鎧":"armor"};
-const MONSTER_COIN={"スライム":20,"森のコウモリ":30,"キノコ兵士":40,"洞窟ゴーレム":80,"闇のスライム":60,"古代の守護者":180,"遺跡の魔物":120};
+const SLOT={"ひのきの棒":"weapon","鉄の剣":"weapon","鋼の剣":"weapon","英雄の剣":"weapon","伝説の剣":"weapon","かわのよろい":"armor","鉄の鎧":"armor","鋼の鎧":"armor","英雄の鎧":"armor","伝説の鎧":"armor","こたどんリボン":"kota","こたどん帽子":"kota","こたどんマフラー":"kota","こたどん王冠":"kota"};
+const HEAL={"回復薬":{hp:30},"上回復薬":{hp:150},"全回復薬":{hp:1e9},"魔力の水":{mp:20},"上魔力の水":{mp:80}};
+const MONSTER_COIN={"スライム":20,"森のコウモリ":30,"キノコ兵士":40,"洞窟ゴーレム":80,"闇のスライム":60,"古代の守護者":180,"遺跡の魔物":120,"毒グモ":30,"ドクロ剣士":85,"氷の精":70,"ミミック":150,"暗黒騎士":190,"ゴースト":50,"炎の精":90,"子ドラゴン":130,"死神":180,"やみこたどん":160};
 // エリアのボス（この順番で倒して、宝を集める）
 const BOSSES=[
  {area:"forest",name:"森の主",treasure:"森の宝玉",coin:300},
  {area:"cave",name:"洞窟の竜",treasure:"大地の宝玉",coin:500},
  {area:"ruins",name:"石の王",treasure:"時の宝玉",coin:800}
 ];
-const TOWER_TOP=10,CLEAR_BONUS=2000;
+// 塔は10000階まで。10階に魔王がいる
+const TOWER_TOP=10000,DEMON_FLOOR=10,CLEAR_BONUS=2000;
 const storyOf=d=>({treasures:[],floor:0,cleared:false,...(d.story||{})});
 // 称号（条件を満たすと付けられる）
 const TITLES=[
@@ -386,6 +407,8 @@ const TITLES=[
  {name:"三宝の持ち主",desc:"宝玉を3つ集める",check:d=>storyOf(d).treasures.length>=3},
  {name:"塔を登りし者",desc:"塔の5階を突破する",check:d=>storyOf(d).floor>=5},
  {name:"魔王を討ちし者",desc:"魔王を倒す",check:d=>storyOf(d).cleared},
+ {name:"天空の探索者",desc:"塔の100階を突破する",check:d=>storyOf(d).floor>=100},
+ {name:"深淵の王",desc:"塔の1000階を突破する",check:d=>storyOf(d).floor>=1000},
  {name:"大富豪",desc:"COINを5000以上持つ",check:d=>d.coin>=5000},
  {name:"皆勤の冒険者",desc:"7日連続でログインする",check:d=>(d.streak||0)>=7},
  {name:"達人の冒険者",desc:"レベル15になる",check:d=>(d.level||1)>=15}
@@ -509,8 +532,12 @@ function applyOp(d,op,args,rand,today){
   d.inventory.splice(has(a.name),1);pay(d,SELL[a.name]);return ok({price:SELL[a.name]});
  }
  if(op==="use"){
-  if((a.name!=="回復薬"&&a.name!=="魔力の水")||has(a.name)<0)return no("そのアイテムは持っていません。");
+  if(!own(HEAL,a.name)||has(a.name)<0)return no("そのアイテムは持っていません。");
   d.inventory.splice(has(a.name),1);return ok();
+ }
+ if(op==="unequip"){
+  const old=d.gear.kota;if(!old)return no("着せ替えは付けていません。");
+  d.gear={...d.gear,kota:""};d.inventory.push(old);return ok();
  }
  if(op==="equip"){
   if(!own(SLOT,a.name)||has(a.name)<0)return no("装備できません。");
@@ -547,9 +574,9 @@ function applyOp(d,op,args,rand,today){
   if(s.treasures.length<BOSSES.length)return no("宝玉が3つそろうと塔に入れます。");
   if(!Number.isInteger(n)||n<1||n>TOWER_TOP||n>s.floor+1)return no("その階にはまだ進めません。");
   if(n<=s.floor)return ok({coin:grant(d,today,30,[]).coin});
-  d.story={...s,floor:n,cleared:s.cleared||n===TOWER_TOP};
-  if(n===TOWER_TOP){pay(d,CLEAR_BONUS);return ok({coin:CLEAR_BONUS,cleared:true})}
-  return ok({coin:grant(d,today,40+n*10,[]).coin});
+  d.story={...s,floor:n,cleared:s.cleared||n===DEMON_FLOOR};
+  if(n===DEMON_FLOOR&&!s.cleared){pay(d,CLEAR_BONUS);return ok({coin:CLEAR_BONUS,cleared:true})}
+  return ok({coin:grant(d,today,n%10===0?300:40+Math.min(n,20)*10,[]).coin});
  }
  if(op==="title"){
   const t=TITLES.find(t=>t.name===a.name);
@@ -749,7 +776,7 @@ function confirmCharacter(){
 function enterGame(){
  $("loginScreen").classList.add("hidden");
  $("gameApp").classList.remove("hidden");
- updatePlayerDisplay();drawLogin();renderStats();drawAchievements();save();route();
+ updatePlayerDisplay();drawKota();drawLogin();renderStats();drawAchievements();save();route();
 }
 let liffReady=null;
 function initLiff(){
@@ -826,6 +853,16 @@ const eyes=(y,c)=>[[R(10,y,3,4),c],[R(19,y,3,4),c],[R(10,y,2,2),"#fff"],[R(19,y,
 /* こたどん */
 const kotaSVG=sprite([E(16,14,11,11),E(10,23,4,4.5),E(16,24,4,4.5),E(22,23,4,4.5),R(6,14,20,9),E(5,19,3,2.3),E(27,19,3,2.3),E(16,3,2,2)],"#f7f8fc",
  [[R(9,13,4,4),"#2b2e4a"],[R(19,13,4,4),"#2b2e4a"],[R(10,12,2,6),"#2b2e4a"],[R(20,12,2,6),"#2b2e4a"],[R(10,13,2,2),"#fff"],[R(20,13,2,2),"#fff"],[R(10,16,1,1),"#6f8fe0"],[R(20,16,1,1),"#6f8fe0"],[R(7,18,3,1),"#f7b8c4"],[R(22,18,3,1),"#f7b8c4"],[R(15,19,2,1),"#2b2e4a"]]);
+const COSTUMES={
+ "こたどんリボン":[[T(8,3,11,5),"#ff6f91"],[T(14,3,11,5),"#ff6f91"],[R(10,7,3,3),"#c93f66"]],
+ "こたどん帽子":[[R(9,2,14,7),"#3f6fd1"],[R(7,8,18,2),"#2b4f99"],[E(16,2,2,2),"#ffffff"]],
+ "こたどんマフラー":[[R(5,20,22,3),"#e5484d"],[R(20,23,4,7),"#c93b40"]],
+ "こたどん王冠":[[R(10,6,12,3),"#f5c65b"],[T(11,1,7,2),"#f5c65b"],[T(16,0,7,2),"#f5c65b"],[T(21,1,7,2),"#f5c65b"],[R(15,7,2,1),"#e5484d"]]
+};
+function kotaArt(name=d.gear.kota){
+ return kotaSVG+(COSTUMES[name]||[]).map(([f,c])=>{let s="";for(let y=0;y<32;y++)for(let x=0;x<32;x++)if(f(x,y))s+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"/>`;return s}).join("");
+}
+function drawKota(){$("homeKota").innerHTML=kotaArt()}
 
 /* モンスター */
 const slime=c=>sprite([E(16,22,12,8),T(16,6,12,8)],c,[...eyes(18,"#22263f"),[R(14,25,4,1),"#22263f"],[R(9,17,2,2),"#ffffffaa"]]);
@@ -844,28 +881,60 @@ const arts={
  "塔の番人":sprite([E(16,9,8,8),T(16,12,19,12),R(27,3,2,28)],"#35456f",[[R(12,8,8,3),"#101827"],[R(13,9,2,1),"#ff6666"],[R(17,9,2,1),"#ff6666"],[E(28,4,3,3),"#f5c65b"],[R(14,19,4,5),"#f5c65b"]]),
  "魔王":sprite([E(16,11,8,8),T(16,13,19,15),T(6,1,11,3),T(26,1,11,3),R(5,5,4,5),R(23,5,4,5)],"#8a45b5",[[R(11,9,4,2),"#ff4d6d"],[R(18,9,4,2),"#ff4d6d"],[R(12,15,8,2),"#1a0d24"],[R(13,15,1,2),"#fff"],[R(18,15,1,2),"#fff"],[E(16,23,3,3),"#ff4d6d"],[R(10,19,12,1),"#f5c65b"]])
 };
+Object.assign(arts,{
+ "毒グモ":sprite([E(16,19,8,7),E(16,11,5,4),R(2,14,9,2),R(21,14,9,2),R(3,20,8,2),R(21,20,8,2),R(2,15,2,8),R(28,15,2,8),R(6,21,2,8),R(24,21,2,8)],"#7a3f8f",[[R(13,10,2,2),"#ff5a5a"],[R(17,10,2,2),"#ff5a5a"],[R(14,18,4,5),"#c9f56a"]]),
+ "ドクロ剣士":sprite([E(14,9,7,7),R(9,16,10,9),R(10,25,3,6),R(15,25,3,6),R(24,4,3,22),R(21,19,9,2)],"#e8e4d4",[[R(10,8,3,3),"#22263f"],[R(16,8,3,3),"#22263f"],[R(11,13,6,1),"#22263f"],[R(11,18,6,1),"#22263f"],[R(11,21,6,1),"#22263f"]]),
+ "氷の精":sprite([T(16,1,16,7),R(9,15,14,6),T(8,8,17,4),T(24,8,17,4),E(16,23,6,8)],"#9fe3f5",[[R(12,17,2,3),"#1d4f73"],[R(18,17,2,3),"#1d4f73"],[R(15,5,1,8),"#ffffff"]]),
+ "炎の精":sprite([E(16,21,10,9),T(16,2,18,8),T(8,9,20,5),T(24,9,20,5)],"#f5823c",[[E(16,23,5,5),"#ffd84a"],[R(12,18,2,3),"#4a1a10"],[R(18,18,2,3),"#4a1a10"]]),
+ "ゴースト":sprite([E(16,13,10,10),R(6,13,20,13),T(9,22,31,3),T(16,22,31,3),T(23,22,31,3)],"#b9a8e8",[[E(12,13,2,3),"#2b2150"],[E(20,13,2,3),"#2b2150"],[E(16,20,2,3),"#2b2150"]]),
+ "ミミック":sprite([R(4,13,24,16),E(16,13,12,7)],"#a5672c",[[R(4,17,24,5),"#2a1010"],[T(9,17,22,2),"#fff"],[T(16,17,22,2),"#fff"],[T(23,17,22,2),"#fff"],[R(10,9,3,3),"#ff5a5a"],[R(19,9,3,3),"#ff5a5a"],[R(4,24,24,2),"#f5c65b"]]),
+ "子ドラゴン":sprite([E(16,21,8,8),E(16,10,7,6),T(10,1,8,3),T(22,1,8,3),T(3,12,22,5),T(29,12,22,5),R(11,27,4,4),R(17,27,4,4)],"#4fae6a",[[R(12,9,2,3),"#1a2a10"],[R(18,9,2,3),"#1a2a10"],[E(16,22,4,5),"#e8f5a0"]]),
+ "暗黒騎士":sprite([R(10,3,12,10),R(8,13,16,13),R(3,14,6,9),R(23,14,6,9),R(9,26,5,5),R(18,26,5,5),T(16,0,4,3)],"#3a3f55",[[R(11,7,10,2),"#ff4d6d"],[R(15,15,2,9),"#8a45b5"],[R(12,17,8,2),"#8a45b5"]]),
+ "死神":sprite([E(14,9,8,8),T(14,8,31,11),R(25,2,2,29),R(16,2,11,3),T(17,3,10,3)],"#2f2a45",[[E(14,10,5,5),"#e8e4d4"],[R(12,9,2,2),"#ff4d6d"],[R(16,9,2,2),"#ff4d6d"]])
+});
+// こたどんの色ちがい（塔の敵）
+arts["やみこたどん"]=kotaSVG.replaceAll("#f7f8fc","#5b4a86").replaceAll("#f7b8c4","#ff4d6d").replaceAll("#6f8fe0","#ff4d6d");
+arts["大魔王"]=arts["魔王"].replaceAll("#8a45b5","#b5323f");
 const svgBox=inner=>`<svg viewBox="0 0 32 32" shape-rendering="crispEdges">${inner}</svg>`;
 
 /* バトル */
 const monsters={
- forest:[{name:"スライム",hp:30,atk:7,exp:15,coin:20},{name:"森のコウモリ",hp:45,atk:9,exp:25,coin:30},{name:"キノコ兵士",hp:55,atk:12,exp:35,coin:40}],
- cave:[{name:"洞窟ゴーレム",hp:100,atk:18,exp:60,coin:80},{name:"闇のスライム",hp:80,atk:15,exp:45,coin:60}],
- ruins:[{name:"古代の守護者",hp:180,atk:25,exp:120,coin:180},{name:"遺跡の魔物",hp:130,atk:22,exp:90,coin:120}]
+ forest:[{name:"スライム",hp:30,atk:7,exp:15,coin:20},{name:"森のコウモリ",hp:45,atk:9,exp:25,coin:30},{name:"毒グモ",hp:40,atk:10,exp:28,coin:30},{name:"キノコ兵士",hp:55,atk:12,exp:35,coin:40}],
+ cave:[{name:"ドクロ剣士",hp:110,atk:20,exp:70,coin:85},{name:"氷の精",hp:90,atk:19,exp:65,coin:70},{name:"洞窟ゴーレム",hp:100,atk:18,exp:60,coin:80},{name:"闇のスライム",hp:80,atk:15,exp:45,coin:60}],
+ ruins:[{name:"ミミック",hp:150,atk:27,exp:130,coin:150},{name:"暗黒騎士",hp:200,atk:30,exp:170,coin:190},{name:"古代の守護者",hp:180,atk:25,exp:120,coin:180},{name:"遺跡の魔物",hp:130,atk:22,exp:90,coin:120}],
+ tower:[{name:"ゴースト",coin:50},{name:"炎の精",coin:90},{name:"子ドラゴン",coin:130},{name:"死神",coin:180},{name:"やみこたどん",coin:160}]
 };
 const bossStats={"森の主":{hp:160,atk:16,exp:150},"洞窟の竜":{hp:360,atk:26,exp:300},"石の王":{hp:450,atk:30,exp:500}};
-function towerEnemy(floor){
- if(floor===TOWER_TOP)return {name:"魔王",hp:800,atk:34,exp:1000};
- if(floor===5)return {name:"塔の番人",hp:520,atk:34,exp:350};
- const list=["闇のスライム","森のコウモリ","キノコ兵士","洞窟ゴーレム","古代の守護者","遺跡の魔物"];
- return {name:list[floor%list.length],hp:150+floor*35,atk:22+floor*2,exp:80+floor*15};
+function towerStats(floor){
+ return floor<=10?{hp:40+floor*28,atk:Math.round(10+floor*2.4),exp:30+floor*8}
+  :{hp:320+(floor-10)*35,atk:Math.round(34+(floor-10)*.8),exp:30+floor*8};
 }
-function getAttack(){const w=d.gear.weapon;return 10+(d.level-1)*2+(w==="ひのきの棒"?3:w==="鉄の剣"?12:0)}
-function getDefense(){const a=d.gear.armor;return a==="かわのよろい"?5:a==="鉄の鎧"?15:0}
+// 下の階は弱い敵、上に行くほど新しい敵が出る
+function towerFoes(floor){
+ const list=["ゴースト","毒グモ","闇のスライム","ドクロ剣士","炎の精","氷の精","子ドラゴン","暗黒騎士","死神","やみこたどん"];
+ const from=Math.min(list.length-4,Math.floor((floor-1)/3));
+ return list.slice(from,from+4);
+}
+// 10階ごとに階段を守る敵がいる
+function towerBoss(floor){
+ if(floor===DEMON_FLOOR)return {name:"魔王",hp:800,atk:34,exp:1000};
+ const s=towerStats(floor),top=floor===TOWER_TOP;
+ return {name:top?"大魔王":"塔の番人",hp:Math.round(s.hp*(top?4:1.5)),atk:Math.round(s.atk*(top?1.2:1)),exp:s.exp*5};
+}
+const ATK={"ひのきの棒":3,"鉄の剣":12,"鋼の剣":22,"英雄の剣":40,"伝説の剣":80},DEF={"かわのよろい":5,"鉄の鎧":15,"鋼の鎧":25,"英雄の鎧":45,"伝説の鎧":90};
+function getAttack(){return 10+(d.level-1)*2+(ATK[d.gear.weapon]||0)}
+function getDefense(){return DEF[d.gear.armor]||0}
+function pop(id,text){
+ const n=document.createElement("b");n.className="damage";n.textContent=text;
+ $(id).appendChild(n);setTimeout(()=>n.remove(),700);
+}
 function anim(id,cls){const el=$(id);el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls)}
 function say(text){$("battleText").textContent=text}
 function beginBattle(area,name){
+ if(area==="tower")return startFight({name,...towerStats(field.floor)},area);
  const list=monsters[area],m=list.find(x=>x.name===name)||list[Math.floor(Math.random()*list.length)];
- startFight(m,area);
+ const k=1+.1*((field&&field.id===area?field.floor:1)-1);
+ startFight({...m,hp:Math.round(m.hp*k),atk:Math.round(m.atk*k)},area);
 }
 function startFight(m,area,floor){
  if(enemy)return;
@@ -876,7 +945,8 @@ function startFight(m,area,floor){
  $("battle").classList.remove("hidden");
  $("battleCommands").classList.remove("hidden");
  $("battleItemList").classList.add("hidden");$("battleClose").classList.add("hidden");
- $("battleClose").textContent=area==="tower"?"塔に戻る":"冒険に戻る";
+ $("battleClose").textContent="冒険に戻る";
+ $("enemyArt").classList.remove("defeat");anim("enemyArt","appear");
  say(m.name+"が現れた！");drawBattle();
 }
 function drawBattle(){
@@ -893,10 +963,15 @@ function endBattle(){
  $("battleCommands").classList.add("hidden");$("battleItemList").classList.add("hidden");
  $("battleClose").classList.remove("hidden");save();
 }
-function closeBattle(){$("battle").classList.add("hidden");enemy=null;drawBosses();drawGoal();if($("tower").classList.contains("active"))drawTower()}
+function closeBattle(){
+ $("battle").classList.add("hidden");enemy=null;drawBosses();drawGoal();
+ // 塔の番人を倒したら次の階へ
+ if(field&&field.id==="tower"&&storyOf(d).floor>=field.floor&&field.floor<TOWER_TOP){loadFloor("tower",field.floor+1);$("mapMsg").textContent=field.floor+"階に進んだ！"}
+ if($("tower").classList.contains("active"))drawTower();
+}
 function hitEnemy(damage,label){
  enemy.hp=Math.max(0,enemy.hp-damage);
- anim("playerArt","lungeR");anim("enemyArt","hit");
+ anim("playerArt","lungeR");anim("enemyArt","hit");pop("enemyArt",damage);
  const text=label+" "+damage+"ダメージ！";
  if(enemy.hp<=0)return winBattle(text);
  enemyTurn(text);
@@ -910,7 +985,7 @@ function magic(){
 function enemyTurn(before){
  const damage=Math.max(1,enemy.atk-Math.floor(getDefense()/2));
  d.hp=Math.max(0,d.hp-damage);
- anim("playerArt","hit");
+ anim("playerArt","hit");pop("playerArt",damage);
  const text=before+"\n敵の攻撃！ "+damage+"ダメージ！";
  if(d.hp<=0){
   const lost=Math.min(10,d.coin);money("battleLose");
@@ -922,7 +997,7 @@ function enemyTurn(before){
 function battleItems(){
  if(!enemy||enemy.over)return;
  const box=$("battleItemList");
- const usable=["回復薬","魔力の水"].filter(n=>d.inventory.includes(n));
+ const usable=Object.keys(HEAL).filter(n=>d.inventory.includes(n));
  if(!usable.length)return say("使えるアイテムがありません。ショップで買えます。");
  box.innerHTML=usable.map(n=>`<button onclick="battleUse('${n}')">${n} ×${d.inventory.filter(x=>x===n).length}</button>`).join("");
  box.classList.toggle("hidden");
@@ -948,10 +1023,10 @@ async function winBattle(text){
  if(m.name==="スライム")progressQuest("slime",1);
  if(m.area==="forest")progressQuest("forest",1);
  const before=d.level;addExp(m.exp);
- $("enemyArt").style.visibility="hidden";
+ $("enemyArt").classList.add("defeat");
  $("battleCommands").classList.add("hidden");$("battleItemList").classList.add("hidden");drawBattle();
  say(text+"\n"+m.name+"を倒した！");
- const r=await (m.area==="tower"?money("towerWin",{floor:m.floor}):money("battleWin",{monster:m.name}));
+ const r=await (m.floor?money("towerWin",{floor:m.floor}):money("battleWin",{monster:m.name}));
  if(enemy!==m)return;
  const got=!r?"COINは受け取れませんでした。":r.coin?r.coin+" COIN獲得！":"今日のCOIN獲得上限に達しています。";
  say(text+"\n"+m.name+"を倒した！\n"+m.exp+" EXP / "+got+(r&&r.drop?"\n回復薬を入手！":"")+(r&&r.treasure?"\n「"+r.treasure+"」を手に入れた！":"")+(d.level>before?"\nレベルアップ！ Lv."+d.level:""));
@@ -974,10 +1049,14 @@ function goalState(id){
  const state=got.includes(BOSSES[i].treasure)?"clear":got.length<i?"locked":kills<5?"hunt":"boss";
  return {i,boss:BOSSES[i],state,kills};
 }
+const isTowerBossFloor=f=>f%10===0;
 function drawGoal(){
  if(!field)return;
- const g=goalState(field.id),dx=field.goal.x-field.p.x,dy=field.goal.y-field.p.y;
+ const dx=field.goal.x-field.p.x,dy=field.goal.y-field.p.y;
  const way=(dx>0?"右":dx<0?"左":"")+(dy>0?"下":dy<0?"上":"");
+ if(field.id==="tower"){$("goalText").textContent="目標："+(way?way+"にある":"")+"階段をめざせ！"+(isTowerBossFloor(field.floor)?"（番人がいる）":"");return}
+ const g=goalState(field.id);
+ if(field.floor<areas[field.id].floors){$("goalText").textContent="目標："+(way?way+"にある":"")+"階段をめざせ！";return}
  $("goalText").textContent=g.state==="clear"?"エリアクリア！「"+g.boss.treasure+"」を入手済み"
   :g.state==="locked"?"目標：先に「"+BOSSES[g.i-1].name+"」を倒そう"
   :g.state==="hunt"?"目標：敵を倒す "+g.kills+"/5匹"
@@ -985,14 +1064,16 @@ function drawGoal(){
 }
 const W=22,H=18,VIEW=11,TS=16;
 const areas={
- forest:{name:"はじまりの森",seed:7,ground:"#4f8a4c",dot:"#5c9c57",wall:"tree",gather:"森の薬草",chest:{coin:80}},
- cave:{name:"岩山の洞窟",seed:21,ground:"#5a5058",dot:"#6a5f68",wall:"rock",gather:"鉄鉱石",chest:{item:"魔力の水"}},
- ruins:{name:"古代遺跡",seed:43,ground:"#8a7f62",dot:"#9a8f70",wall:"pillar",gather:"古代の欠片",chest:{coin:250}}
+ tower:{name:"魔王の塔",floors:10000,ground:"#3a3555",dot:"#474068",wall:"pillar",gather:""},
+ forest:{name:"はじまりの森",floors:2,ground:"#4f8a4c",dot:"#5c9c57",wall:"tree",gather:"森の薬草",chest:{coin:80}},
+ cave:{name:"岩山の洞窟",floors:3,ground:"#5a5058",dot:"#6a5f68",wall:"rock",gather:"鉄鉱石",chest:{item:"魔力の水"}},
+ ruins:{name:"古代遺跡",floors:4,ground:"#8a7f62",dot:"#9a8f70",wall:"pillar",gather:"古代の欠片",chest:{coin:250}}
 };
 const DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
 let field=null,held=null,lastStep=0,looping=false;
-function buildMap(id){
- let s=areas[id].seed;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+function buildMap(id,floor){
+ // 地形・宝箱・敵・ゴールの場所は、入るたびに変わる
+ const rnd=Math.random;
  const wall=[];
  for(let y=0;y<H;y++){wall.push([]);for(let x=0;x<W;x++)wall[y].push(x===0||y===0||x===W-1||y===H-1||rnd()<.17)}
  const start={x:3,y:3};
@@ -1005,7 +1086,8 @@ function buildMap(id){
    if(!wall[y][x]&&!seen.has(k)){seen.add(k);queue.push({x,y});if(Math.abs(x-3)+Math.abs(y-3)>3)cells.push({x,y})}
   }
  }
- const goal=cells.pop();
+ // ゴールは、奥のほうからランダムに選ぶ
+ const goal=cells.splice(cells.length-1-Math.floor(rnd()*Math.min(30,cells.length)),1)[0];
  const take=()=>cells.splice(Math.floor(rnd()*cells.length),1)[0];
  const objects=[];
  for(let i=0;i<2;i++)objects.push({type:"chest",id:id+"-chest"+i,...take()});
@@ -1014,22 +1096,57 @@ function buildMap(id){
  objects.push({type:"spring",id:id+"-spring",...take()});
  objects.push({type:"event",id:id+"-event",...take()});
  const foes=[];
- for(let i=0;i<5;i++)foes.push({...take(),name:monsters[id][i%monsters[id].length].name,back:0});
- return {id,wall,objects,foes,start,goal};
+ for(let i=0;i<5;i++){const c=take();foes.push({...c,home:c,name:monsters[id][i%monsters[id].length].name,back:0})}
+ // せますぎる地形になったら作り直す
+ if(cells.length<40)return buildMap(id,floor);
+ return {id,floor,wall,objects,foes,start,goal};
 }
-const maps={};
-function enterArea(id){
- field=maps[id]||(maps[id]=buildMap(id));
- const p=(d.pos||{})[id];
- field.p=p&&!field.wall[p.y][p.x]?{...p}:{...field.start};
+// 塔の迷路（通路は1マス。ところどころ壁をこわして、回り道できるようにする）
+function buildMaze(floor){
+ const wall=[...Array(H)].map(()=>Array(W).fill(true)),stack=[[1,1]];wall[1][1]=false;
+ const inside=(x,y)=>x>0&&y>0&&x<W-2&&y<H-1;
+ while(stack.length){
+  const [x,y]=stack[stack.length-1];
+  const next=Object.values(DIRS).map(([dx,dy])=>[x+dx*2,y+dy*2,x+dx,y+dy]).filter(([nx,ny])=>inside(nx,ny)&&wall[ny][nx]);
+  if(!next.length){stack.pop();continue}
+  const [nx,ny,mx,my]=next[Math.floor(Math.random()*next.length)];
+  wall[my][mx]=wall[ny][nx]=false;stack.push([nx,ny]);
+ }
+ for(let i=0;i<14;){
+  const x=1+Math.floor(Math.random()*(W-3)),y=1+Math.floor(Math.random()*(H-2));
+  if(wall[y][x]&&(x+y)%2){wall[y][x]=false;i++}
+ }
+ const start={x:1,y:1},seen=new Set(["1,1"]),cells=[start];
+ for(let i=0;i<cells.length;i++)for(const [dx,dy] of Object.values(DIRS)){
+  const x=cells[i].x+dx,y=cells[i].y+dy;
+  if(!wall[y][x]&&!seen.has(x+","+y)){seen.add(x+","+y);cells.push({x,y})}
+ }
+ // cells はスタートから近い順。階段は遠いほうから選ぶ
+ const goal=cells.splice(cells.length-1-Math.floor(Math.random()*12),1)[0];
+ const far=cells.slice(25),take=()=>far.splice(Math.floor(Math.random()*far.length),1)[0];
+ const objects=[{type:"spring",id:"tower-spring",...take()}],names=towerFoes(floor),foes=[];
+ for(let i=0;i<Math.min(8,3+Math.ceil(floor/5));i++){const c=take();foes.push({...c,home:c,name:names[i%names.length],back:0})}
+ return {id:"tower",floor,wall,objects,foes,start,goal};
+}
+const floorOf=id=>Math.min(areas[id].floors,Math.max(1,(d.floors||{})[id]||1));
+function loadFloor(id,floor){
+ field=id==="tower"?buildMaze(floor):buildMap(id,floor);
+ if(id==="tower")fullHeal();
+ field.p={...field.start};
  field.k=field.wall[field.p.y][field.p.x-1]?{...field.p}:{x:field.p.x-1,y:field.p.y};
- $("areaName").textContent=areas[id].name;
+ $("areaName").textContent=areas[id].name+" "+floor+(id==="tower"?"階":"/"+areas[id].floors+"階");
+ $("leaveButton").textContent=id==="tower"?"塔の入口へ":"エリア選択へ";
+ drawGoal();
+}
+function enterArea(id){
+ // クリアしたエリアは1階から、途中なら到達した階から
+ loadFloor(id,id==="tower"?Math.min(TOWER_TOP,storyOf(d).floor+1):goalState(id).state==="clear"?1:floorOf(id));
  $("areaPanel").classList.add("hidden");$("mapPanel").classList.remove("hidden");
  $("mapMsg").textContent="こたどん「気をつけて進もうね！」";
- document.body.classList.add("exploring");window.scrollTo(0,0);drawGoal();
+ document.body.classList.add("exploring");window.scrollTo(0,0);
  if(!looping){looping=true;requestAnimationFrame(loop)}
 }
-function leaveArea(){field=null;held=null;document.body.classList.remove("exploring");$("mapPanel").classList.add("hidden");$("areaPanel").classList.remove("hidden")}
+function leaveArea(){const tower=field&&field.id==="tower";field=null;held=null;document.body.classList.remove("exploring");$("mapPanel").classList.add("hidden");$("areaPanel").classList.remove("hidden");if(tower)show("tower")}
 function used(o){
  if(o.type==="chest"||o.type==="hidden")return (d.opened||[]).includes(o.id);
  return (d.daily||{})[o.id]===today();
@@ -1040,16 +1157,22 @@ function move(dir){
  const [dx,dy]=DIRS[dir],x=field.p.x+dx,y=field.p.y+dy;
  if(field.wall[y][x])return;
  field.k={...field.p};field.p={x,y};
- d.pos=d.pos||{};d.pos[field.id]={x,y};
  const msg=t=>$("mapMsg").textContent=t;
  drawGoal();
+ if(x===field.goal.x&&y===field.goal.y&&field.id==="tower"){held=null;return takeStairs()}
+ if(x===field.goal.x&&y===field.goal.y&&field.floor<areas[field.id].floors){
+  const floor=field.floor+1;held=null;
+  d.floors={...(d.floors||{}),[field.id]:floor};save();
+  loadFloor(field.id,floor);
+  return $("mapMsg").textContent=floor+"階に進んだ！";
+ }
  if(x===field.goal.x&&y===field.goal.y){
   const g=goalState(field.id);held=null;save();
   if(g.state==="boss")return fightBoss(g.i);
   return msg(g.state==="clear"?"クリアの旗が立っている。":g.state==="locked"?"祭壇は固く閉ざされている…":"祭壇は封印されている。あと"+(5-g.kills)+"匹倒そう。");
  }
  const foe=field.foes.find(f=>f.back<=Date.now()&&f.x===x&&f.y===y);
- if(foe){foe.back=Date.now()+30000;save();return beginBattle(field.id,foe.name)}
+ if(foe)return meet(foe);
  const o=field.objects.find(o=>o.x===x&&o.y===y&&!used(o));
  if(o){
   const area=areas[field.id];
@@ -1059,6 +1182,56 @@ function move(dir){
   checkAchievements();
  }
  save();
+ foesTurn();
+}
+async function takeStairs(){
+ const here=field,floor=here.floor;
+ if(isTowerBossFloor(floor)&&storyOf(d).floor<floor){fullHeal();return startFight(towerBoss(floor),"tower",floor)}
+ if(here.busy||floor>=TOWER_TOP)return;
+ here.busy=true;
+ const r=storyOf(d).floor>=floor?{coin:0}:await money("towerWin",{floor});
+ here.busy=false;
+ if(!r||field!==here)return;
+ loadFloor("tower",floor+1);
+ $("mapMsg").textContent=(floor+1)+"階に進んだ！"+(r.coin?" "+r.coin+" COIN獲得！":"");
+ checkAchievements();
+}
+function meet(foe){
+ foe.back=Date.now()+30000;Object.assign(foe,foe.home);held=null;save();
+ beginBattle(field.id,foe.name);
+}
+// 近くの敵は、壁をよけながら自分に向かってくる
+function stepToward(from,to,busy){
+ const key=c=>c.x+","+c.y,prev=new Map([[key(to),null]]),queue=[to];
+ while(queue.length){
+  const c=queue.shift();
+  for(const [dx,dy] of Object.values(DIRS)){
+   const n={x:c.x+dx,y:c.y+dy};
+   if(prev.has(key(n))||field.wall[n.y][n.x])continue;
+   prev.set(key(n),c);
+   // from にたどり着いたら、ひとつ手前が次の一歩（遠すぎる敵は動かない）
+   if(n.x===from.x&&n.y===from.y)return busy(c)?null:c;
+   queue.push(n);
+  }
+ }
+ return null;
+}
+// 自分が1歩動くと、敵も1歩動く。近い敵は追ってきて、遠い敵はうろうろする
+function foesTurn(){
+ const now=Date.now(),same=(a,b)=>a.x===b.x&&a.y===b.y;
+ for(const f of field.foes){
+  if(f.back>now)continue;
+  const busy=c=>same(c,field.goal)||field.foes.some(o=>o!==f&&o.back<=now&&same(o,c));
+  let n=null;
+  if(Math.abs(f.x-field.p.x)+Math.abs(f.y-field.p.y)<=6)n=stepToward(f,field.p,busy);
+  else{
+   const free=Object.values(DIRS).map(([dx,dy])=>({x:f.x+dx,y:f.y+dy})).filter(c=>!field.wall[c.y][c.x]&&!busy(c)&&!same(c,field.p));
+   n=free[Math.floor(Math.random()*free.length)];
+  }
+  if(!n)continue;
+  f.x=n.x;f.y=n.y;
+  if(same(f,field.p))return meet(f);
+ }
 }
 function tile(c,px,py,color,x,y,w,h){c.fillStyle=color;c.fillRect(px+x,py+y,w,h)}
 function toImage(inner){const i=new Image();i.src="data:image/svg+xml;charset=UTF-8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" shape-rendering="crispEdges">'+inner+'</svg>');return i}
@@ -1078,6 +1251,7 @@ function loop(time){
  if(!field){looping=false;return}
  requestAnimationFrame(loop);
  if(held&&time-lastStep>160){lastStep=time;move(held)}
+ if(!field)return;
  const c=$("map").getContext("2d"),a=areas[field.id];
  c.imageSmoothingEnabled=false;
  const clamp=(v,max)=>Math.max(0,Math.min(max,v));
@@ -1101,18 +1275,28 @@ function loop(time){
   else{r("#7a4a9a",4,7,8,8);r("#e8b98b",5,3,6,5);r("#c29a4a",3,2,10,2)}
  });
  {
-  const g=goalState(field.id),[px,py]=at(field.goal),r=(col,a,b,w,h)=>tile(c,px,py,col,a,b,w,h);
+  const tower=field.id==="tower",g=tower?{}:goalState(field.id),[px,py]=at(field.goal),r=(col,a,b,w,h)=>tile(c,px,py,col,a,b,w,h);
   r("#c9d4e8",0,11,16,5);r("#7d8799",2,13,12,2);
-  if(g.state==="boss")c.drawImage(image(g.boss.name,arts[g.boss.name]),px-4,py-9+Math.floor(time/500)%2,24,24);
+  if(tower||field.floor<areas[field.id].floors){r("#2c2630",1,1,14,14);for(let i=0;i<4;i++)r("#d5cba9",3+i*2,11-i*3,11-i*2,2)}
+  else if(g.state==="boss")c.drawImage(image(g.boss.name,arts[g.boss.name]),px-4,py-9+Math.floor(time/500)%2,24,24);
   else if(g.state==="clear"){r("#5b3b24",7,1,2,11);r("#e5484d",9,1,6,5)}
   else{r("#56616f",4,3,8,8);r("#f5c65b",7,5,2,4)}
  }
  field.foes.forEach(f=>{
-  if(f.back>Date.now())return;const [px,py]=at(f);
+  if(f.back>Date.now()){f.rx=undefined;return}
+  f.rx=f.rx===undefined?f.x:f.rx+(f.x-f.rx)*.25;f.ry=f.ry===undefined?f.y:f.ry+(f.y-f.ry)*.25;
+  const [px,py]=at({x:f.rx,y:f.ry});
   c.drawImage(image(f.name,arts[f.name]),px,py+(Math.floor(time/500)%2),16,16);
  });
- if(field.k.x!==field.p.x||field.k.y!==field.p.y){const [px,py]=at(field.k);c.drawImage(image("kota",kotaSVG),px,py-2+Math.round(Math.sin(time/250)*2),16,16)}
+ if(field.k.x!==field.p.x||field.k.y!==field.p.y){const [px,py]=at(field.k);c.drawImage(image("kota"+(d.gear.kota||""),kotaArt()),px,py-2+Math.round(Math.sin(time/250)*2),16,16)}
  const [px,py]=at(field.p);drawHero(c,px,py,(field.p.x+field.p.y)%2);
+}
+// 数字や結果が変わったら、ぽんと出す
+function watchChanges(){
+ for(const id of ["coin","level","casinoCoin","shopCoin","casinoGame","mapMsg","goalText","battleText"]){
+  const el=$(id);if(!el)continue;
+  new MutationObserver(()=>{if(el.textContent===el.dataset.last)return;el.dataset.last=el.textContent;el.classList.remove("popIn");void el.offsetWidth;el.classList.add("popIn")}).observe(el,{childList:true,characterData:true,subtree:true});
+ }
 }
 function setupControls(){
  const keys={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right",w:"up",s:"down",a:"left",d:"right"};
@@ -1132,17 +1316,20 @@ function setupControls(){
 }
 
 /* ショップ */
-const shopItems=[
- {name:"回復薬",price:20,type:"item",desc:"HPを30回復"},
- {name:"ひのきの棒",price:50,type:"weapon",desc:"攻撃力 +3"},
- {name:"かわのよろい",price:80,type:"armor",desc:"防御力 +5"},
- {name:"鉄の剣",price:250,type:"weapon",desc:"攻撃力 +12"},
- {name:"鉄の鎧",price:350,type:"armor",desc:"防御力 +15"},
- {name:"魔力の水",price:60,type:"item",desc:"MPを20回復"}
-];
-function drawShop(){
- $("shopList").innerHTML=shopItems.map((item,i)=>`<div class="card row"><div><b>${item.name}</b><div class="muted">${item.desc}</div><span class="gold">${item.price} COIN</span></div><button onclick="buy(${i})">購入</button></div>`).join("");
+const shopItems=[{"name":"回復薬","price":20,"type":"item","desc":"HPを30回復"},{"name":"上回復薬","price":80,"type":"item","desc":"HPを150回復"},{"name":"全回復薬","price":250,"type":"item","desc":"HPを全回復"},{"name":"魔力の水","price":60,"type":"item","desc":"MPを20回復"},{"name":"上魔力の水","price":200,"type":"item","desc":"MPを80回復"},{"name":"ひのきの棒","price":50,"type":"weapon","desc":"攻撃力 +3"},{"name":"鉄の剣","price":250,"type":"weapon","desc":"攻撃力 +12"},{"name":"鋼の剣","price":800,"type":"weapon","desc":"攻撃力 +22"},{"name":"英雄の剣","price":3000,"type":"weapon","desc":"攻撃力 +40"},{"name":"伝説の剣","price":12000,"type":"weapon","desc":"攻撃力 +80"},{"name":"かわのよろい","price":80,"type":"armor","desc":"防御力 +5"},{"name":"鉄の鎧","price":350,"type":"armor","desc":"防御力 +15"},{"name":"鋼の鎧","price":900,"type":"armor","desc":"防御力 +25"},{"name":"英雄の鎧","price":3500,"type":"armor","desc":"防御力 +45"},{"name":"伝説の鎧","price":13000,"type":"armor","desc":"防御力 +90"},{"name":"こたどんリボン","price":500,"type":"kota","desc":"こたどんの着せ替え"},{"name":"こたどん帽子","price":800,"type":"kota","desc":"こたどんの着せ替え"},{"name":"こたどんマフラー","price":1500,"type":"kota","desc":"こたどんの着せ替え"},{"name":"こたどん王冠","price":5000,"type":"kota","desc":"こたどんの着せ替え"}];
+const KINDS=[["item","薬"],["weapon","武器"],["armor","防具"],["kota","こたどん着せ替え"]];
+function itemIcon(item){
+ if(item.type==="kota")return kotaArt(item.name);
+ if(item.type==="item"){const c=item.name.includes("魔力")?"#56a8f5":"#e5586a";return sprite([E(16,21,9,9),R(13,7,6,8)],c,[[R(12,4,8,4),"#c29a4a"],[R(11,17,3,5),"#ffffffaa"]])}
+ const c=item.name.startsWith("伝説")?"#f5c65b":item.name.startsWith("英雄")?"#56e0d0":item.name.startsWith("鋼")?"#c9d4e8":item.name.startsWith("鉄")?"#8d99ae":"#a5672c";
+ return item.type==="weapon"?sprite([R(14,3,4,20),T(16,0,5,2),R(9,21,14,3),R(14,23,4,7)],c,[[R(15,4,1,16),"#ffffffaa"]])
+  :sprite([R(9,6,14,20),R(4,7,6,8),R(22,7,6,8),E(16,25,7,5)],c,[[R(13,6,6,4),"#101827"],[R(15,12,2,13),"#ffffff66"]]);
 }
+function drawShop(){
+ $("shopList").innerHTML=KINDS.map(([kind,label])=>"<h3>"+label+"</h3>"+shopItems.map((item,i)=>item.type!==kind?"":`<div class="card row"><div class="shopIcon">${svgBox(itemIcon(item))}</div><div><b>${item.name}</b><div class="muted">${item.desc}</div><span class="gold">${item.price} COIN</span></div><button onclick="buy(${i})" style="flex:0 0 auto">購入</button></div>`).join("")).join("")
+  +(d.gear.kota?`<button style="width:100%" onclick="unequipKota()">こたどんの着せ替えを外す（${d.gear.kota}）</button>`:"");
+}
+async function unequipKota(){if(!await money("unequip",{}))return;drawShop();drawKota();toast("着せ替えを外しました。")}
 async function buy(i){
  const item=shopItems[i];
  if(!await money("buy",{name:item.name}))return;
@@ -1150,15 +1337,15 @@ async function buy(i){
 }
 /* 持ち物・装備 */
 const materials={"小魚":5,"虹色の魚":30,"ぬしの魚":100,"宝石の原石":80,"森の薬草":10,"鉄鉱石":25,"古代の欠片":60,"星のしずく":100};
-const equipSlot={"ひのきの棒":"weapon","鉄の剣":"weapon","かわのよろい":"armor","鉄の鎧":"armor"};
+const equipSlot=SLOT;
 function drawInventory(){
- $("inventory").innerHTML=d.inventory.length?d.inventory.map((name,i)=>`<div class="card row"><b>${name}</b><div>${name==="回復薬"||name==="魔力の水"?`<button onclick="useItem(${i})">使う</button>`:""}${equipSlot[name]?`<button onclick="equip(${i})">装備</button>`:""}${materials[name]?`<button onclick="sell(${i})">${materials[name]} COINで売る</button>`:""}</div></div>`).join(""):"持ち物はありません。";
+ $("inventory").innerHTML=d.inventory.length?d.inventory.map((name,i)=>`<div class="card row"><b>${name}</b><div>${HEAL[name]?`<button onclick="useItem(${i})">使う</button>`:""}${equipSlot[name]?`<button onclick="equip(${i})">装備</button>`:""}${materials[name]?`<button onclick="sell(${i})">${materials[name]} COINで売る</button>`:""}</div></div>`).join(""):"持ち物はありません。";
 }
-function canUse(name){return name==="回復薬"?d.hp<d.maxHp:name==="魔力の水"&&d.mp<d.maxMp}
+function canUse(name){const h=HEAL[name];return !!h&&(h.hp?d.hp<d.maxHp:d.mp<d.maxMp)}
 function applyItem(name){
- if(name==="回復薬"){if(d.hp>=d.maxHp)return false;d.hp=Math.min(d.maxHp,d.hp+30);return true}
- if(name==="魔力の水"){if(d.mp>=d.maxMp)return false;d.mp=Math.min(d.maxMp,d.mp+20);return true}
- return false;
+ if(!canUse(name))return false;
+ const h=HEAL[name];if(h.hp)d.hp=Math.min(d.maxHp,d.hp+h.hp);else d.mp=Math.min(d.maxMp,d.mp+h.mp);
+ return true;
 }
 async function useItem(i){
  const name=d.inventory[i];
@@ -1173,7 +1360,7 @@ async function sell(i){
 async function equip(i){
  const name=d.inventory[i];
  if(!await money("equip",{name}))return;
- progressQuest("equip",1);drawInventory();drawCharacter();toast(name+"を装備しました。");
+ progressQuest("equip",1);drawInventory();drawCharacter();drawKota();toast(name+"を装備しました。");
 }
 /* クエスト */
 const questData=[
@@ -1274,24 +1461,26 @@ function drawBosses(){
  const got=storyOf(d).treasures;
  $("bossList").innerHTML=BOSSES.map((b,i)=>{
   const done=got.includes(b.treasure),kills=areaKills(b.area),open=got.length>=i;
-  return `<div class="card row"><div><b>${b.name}</b><div class="muted">${done?"「"+b.treasure+"」を入手済み":got.length<i?"前のボスを倒すと挑戦できる":kills<5?areas[b.area].name+"の敵を"+kills+"/5匹倒すと、奥に現れる":areas[b.area].name+"の奥で待っている！"}</div></div><button style="flex:0 0 auto" onclick="${done?`fightBoss(${i})`:`enterArea('${b.area}')`}" ${open?"":"disabled"}>${done?"再戦":"向かう"}</button></div>`;
+  return `<div class="card row"><div><b>${b.name}</b><div class="muted">${done?"「"+b.treasure+"」を入手済み":got.length<i?"前のボスを倒すと挑戦できる":kills<5?areas[b.area].name+"の敵を"+kills+"/5匹倒すと、"+areas[b.area].floors+"階の奥に現れる":areas[b.area].name+" "+areas[b.area].floors+"階の奥で待っている！"}</div></div><button style="flex:0 0 auto" onclick="${done?`fightBoss(${i})`:`enterArea('${b.area}')`}" ${open?"":"disabled"}>${done?"再戦":"向かう"}</button></div>`;
  }).join("");
 }
 function fightBoss(i){const b=BOSSES[i];fullHeal();startFight({name:b.name,...bossStats[b.name]},b.area)}
 function drawTower(){
  const s=storyOf(d),next=Math.min(TOWER_TOP,s.floor+1),open=s.treasures.length>=BOSSES.length;
  $("towerInfo").innerHTML=!open?`<p>扉は固く閉ざされている…</p><p>宝玉 ${s.treasures.length}/3 個</p><button class="primary" style="width:100%" onclick="go('adventure')">宝玉を集めに行く</button>`
- :`<p>到達：<b class="gold">${s.floor}</b> / ${TOWER_TOP} 階${s.cleared?"　クリア済み！":""}</p>
-  <div class="bar"><span style="width:${s.floor*10}%"></span></div>
-  <p>HP ${d.hp}/${d.maxHp}　MP ${d.mp}/${d.maxMp}</p>
-  <button class="primary" style="width:100%" onclick="climb()">${s.cleared?"魔王と再戦する":next===TOWER_TOP?"魔王に挑む":next+"階に挑む"}</button>
+ :`<p>到達：<b class="gold">${s.floor}</b> / ${TOWER_TOP} 階${s.cleared?"　魔王を討伐済み！":""}</p>
+  <div class="bar"><span style="width:${s.floor/TOWER_TOP*100}%"></span></div>
+  <p>塔の中は迷路です。階段を見つけて上の階へ。上に行くほど敵が強くなります。</p>
+  <button class="primary" style="width:100%" onclick="climb()">${next}階の迷路に入る</button>
+  ${s.cleared?`<button style="width:100%;margin-top:8px" onclick="demonRematch()">魔王と再戦する</button>`:""}
   <button style="width:100%;margin-top:8px" onclick="go('shop')">ショップ</button>
-  <p class="muted">ボスと塔の戦いは、HPとMPが全回復して始まります。回復薬や魔力の水はショップで買えます。強い装備もそろえよう。</p>`;
+  <p class="muted">${DEMON_FLOOR}階に魔王がいます。10階ごとに階段を守る番人がいます。階を上がるとHPとMPは全回復します。</p>`;
 }
-function climb(){const s=storyOf(d),n=Math.min(TOWER_TOP,s.floor+1);fullHeal();startFight(towerEnemy(n),"tower",n)}
+function climb(){show("adventure");enterArea("tower")}
+function demonRematch(){fullHeal();startFight(towerBoss(DEMON_FLOOR),"tower",DEMON_FLOOR)}
 function fullHeal(){d.hp=d.maxHp;d.mp=d.maxMp;save()}
 function showEnding(){
- $("ending").querySelector(".inner").innerHTML=`<h2 class="gold">GAME CLEAR!</h2><svg viewBox="0 0 32 32" shape-rendering="crispEdges">${kotaSVG}</svg>
+ $("ending").querySelector(".inner").innerHTML=`<h2 class="gold">GAME CLEAR!</h2><svg viewBox="0 0 32 32" shape-rendering="crispEdges">${kotaArt()}</svg>
  <p>魔王は光の中に消え、世界に平和が戻った。</p><p>こたどん「やったね！ きみは本物の勇者だよ。ボク、ずっと一緒にいるからね」</p>
  <div class="card">レベル ${d.level}　討伐 ${d.totalKills}匹<br>クリアボーナス ${CLEAR_BONUS} COIN<br>称号「魔王を討ちし者」が付けられます</div>
  <button class="primary" style="width:100%" onclick="closeEnding()">冒険を続ける</button>`;
@@ -1300,7 +1489,7 @@ function showEnding(){
 function closeEnding(){$("ending").classList.add("hidden");closeBattle()}
 function showAreaClear(treasure){
  const next=BOSSES[storyOf(d).treasures.length];
- $("ending").querySelector(".inner").innerHTML=`<h2 class="gold">エリアクリア！</h2><svg viewBox="0 0 32 32" shape-rendering="crispEdges">${kotaSVG}</svg>
+ $("ending").querySelector(".inner").innerHTML=`<h2 class="gold">エリアクリア！</h2><svg viewBox="0 0 32 32" shape-rendering="crispEdges">${kotaArt()}</svg>
  <p>「${treasure}」を手に入れた！（${storyOf(d).treasures.length}/3）</p>
  <p>こたどん「${next?"次は"+areas[next.area].name+"だよ！":"宝玉がそろったね！ 塔の扉が開いたよ！"}」</p>
  <button class="primary" style="width:100%" onclick="nextGoal()">${next?areas[next.area].name+"へ進む":"魔王の塔へ"}</button>
@@ -1504,7 +1693,7 @@ document.addEventListener("keydown",e=>{
 });
 
 /* レース */
-const racers=()=>[["こたどん",kotaSVG],["スライム",arts["スライム"]],["コウモリ",arts["森のコウモリ"]],["キノコ兵士",arts["キノコ兵士"]],["ゴーレム",arts["洞窟ゴーレム"]],["闇スライム",arts["闇のスライム"]]].slice(0,[3,4,6][level]);
+const racers=()=>[["こたどん",kotaArt()],["スライム",arts["スライム"]],["コウモリ",arts["森のコウモリ"]],["キノコ兵士",arts["キノコ兵士"]],["ゴーレム",arts["洞窟ゴーレム"]],["闇スライム",arts["闇のスライム"]]].slice(0,[3,4,6][level]);
 function raceGame(){
  startMini();
  miniShow("モンスターレース","race",'<p>1着を予想しよう。当たれば'+[20,40,80][level]+' COIN！</p><div class="grid">'+racers().map((r,i)=>`<button onclick="runRace(${i})">${r[0]}</button>`).join("")+'</div>');
@@ -1535,7 +1724,7 @@ async function finishMini(title,key,text,coin,again){
 function jumpGame(){
  const id=startMini();
  miniShow("こたどんジャンプ","jump",'<p id="jumpMsg">画面かボタンを押してジャンプ！　0匹</p><div class="jumpField" id="jumpField"><span id="jumper"></span></div><button id="jumpBtn" class="blue" style="width:100%">ジャンプ</button>');
- $("jumper").innerHTML=svgBox(kotaSVG);
+ $("jumper").innerHTML=svgBox(kotaArt());
  let y=0,v=0,score=0,last=performance.now(),next=900,foes=[];
  const jump=e=>{e.preventDefault();if(y===0)v=520};
  $("jumpBtn").onpointerdown=jump;$("jumpField").onpointerdown=jump;
@@ -1577,7 +1766,7 @@ function moleGame(){
   if(at>=0)holes[at].innerHTML="";
   if(Date.now()>=end){at=-1;return finishMini("もぐらたたき","mole","得点 "+score,score>=18?TIERS[level][0]:score>=12?TIERS[level][1]:score>=6?TIERS[level][2]:0,"moleGame")}
   at=Math.floor(Math.random()*9);friend=Math.random()<.2;
-  holes[at].innerHTML=svgBox(friend?kotaSVG:arts["スライム"]);info();
+  holes[at].innerHTML=svgBox(friend?kotaArt():arts["スライム"]);info();
   setTimeout(pop,[1000,800,550][level]);
  }
  pop();
@@ -1746,9 +1935,9 @@ function startApp(){
  if(d.character&&!characterTypes[d.character])d.character="hero";
  $("loginHero").innerHTML=characterSVG(d.character);
  updatePlayerDisplay();drawShop();drawAchievements();drawMiniList();
- $("homeKota").innerHTML=kotaSVG;
+ drawKota();
  $("kotaTalk").textContent="こたどんだよ。冒険にはボクもついていくね！";
- setupControls();
+ setupControls();watchChanges();
  initLiff().then(()=>{
   if(liff.isLoggedIn())return lineLogin();
   $("loading").classList.add("hidden");$("loginBox").classList.remove("hidden");
