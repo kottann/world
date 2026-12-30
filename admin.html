@@ -24,7 +24,7 @@ button:disabled{opacity:.4}
 const LIFF_ID="2013380660-GslC322q";
 const API="https://ctsixkrqxwrrasgkmvan.supabase.co/functions/v1/admin-api";
 const KEY="sb_publishable_jyo9ErPb0tb87FMWHaeu1w_W1b7dyNp"; // 公開してよいキー
-const ERRORS={name:"名前は1〜12文字で入力してください。",gift:"数字は1〜10000で入力してください。",conflict:"データが更新されていました。読み直しました。",coin_short:"COINが足りないので減らせません。",no_item:"そのアイテムは持っていません。",full:"持ち物がいっぱいです。",amount:"数字は1〜1000000で入力してください。",bad_token:"ログインの期限切れです。一度閉じて開き直してください。"};
+const ERRORS={reply:"返事は1〜200文字で入力してください。",name:"名前は1〜12文字で入力してください。",gift:"数字は1〜10000で入力してください。",conflict:"データが更新されていました。読み直しました。",coin_short:"COINが足りないので減らせません。",no_item:"そのアイテムは持っていません。",full:"持ち物がいっぱいです。",amount:"数字は1〜1000000で入力してください。",bad_token:"ログインの期限切れです。一度閉じて開き直してください。"};
 let data=null,tab="players",openId=null,busy=false,query="",order="new";
 const jstDay=()=>new Date(Date.now()+9*3600000).toISOString().slice(0,10);
 const $=id=>document.getElementById(id);
@@ -68,6 +68,7 @@ function render(){
   list.textContent="";
   const shown=data.players.filter(p=>p.name.includes(query));
   if(order!=="new")shown.sort((a,b)=>(b.save?.[order]||0)-(a.save?.[order]||0));
+  shown.sort((a,b)=>waiting(b)-waiting(a));
   shown.forEach(p=>list.append(playerCard(p)));
   if(!shown.length)list.append(el("p",{textContent:"見つかりません。"}));
  };
@@ -75,14 +76,19 @@ function render(){
  sort.onchange=()=>{order=sort.value;draw()};
  app.append(el("div",{className:"row"},search,sort),list);draw();
 }
+const waiting=p=>p.save?.chat?.slice(-1)[0]?.from==="user";
 function playerCard(p){
  const s=p.save,open=openId===p.id;
  const card=el("div",{className:"card"},
-  el("b",{textContent:p.name+(p.banned?"（停止中）":""),className:p.banned?"red":""}),
+  el("b",{textContent:p.name+(p.banned?"（停止中）":"")+(waiting(p)?"　【未返信】":""),className:p.banned?"red":""}),
   el("div",{className:"muted",textContent:s?"Lv."+s.level+"　"+s.coin+" COIN　討伐 "+s.kills:"セーブデータなし"}),
   button(open?"閉じる":"管理する",()=>{openId=open?null:p.id;render()}));
  if(!open)return card;
  if(s){
+  const text=el("input",{maxLength:200,placeholder:"返事（200文字まで）"});
+  card.append(el("h2",{textContent:"チャット"}),
+   ...((s.chat||[]).length?s.chat.map(c=>el("div",{className:"card",textContent:(c.from==="admin"?"運営：":p.name+"：")+c.text})):[el("div",{className:"muted",textContent:"まだメッセージはありません。"})]),
+   text,button("返事を送る",()=>{if(!text.value.trim())return say(ERRORS.reply);act({action:"reply",playerId:p.id,rev:s.rev,text:text.value},"返事を送りました。")}));
   card.append(el("div",{className:"muted",textContent:"連続ログイン "+s.streak+"日（最後："+(s.lastLogin||"なし")+"）　達成クエスト "+s.quests+"件"}),
    el("div",{className:"muted",textContent:"倒した敵："+(Object.entries(s.killList).map(([n,c])=>n+"×"+c).join("、")||"なし")}));
   const rename=el("input",{value:p.name,maxLength:12});
