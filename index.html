@@ -797,9 +797,10 @@ function save(){
 }
 /* クラウドセーブ（LINEログイン時） */
 async function api(body){
- const idToken=liff.getIDToken();
- if(!idToken)throw {status:"noid"};
- const text=JSON.stringify({...body,idToken});
+ // PCはパスワードの合言葉、LINEはIDトークンで本人確認する
+ const auth=pcMode?{adminSession:session.get(PC_SESSION)}:{idToken:liff.getIDToken()};
+ if(!pcMode&&!auth.idToken)throw {status:"noid"};
+ const text=JSON.stringify({...body,...auth});
  const res=await fetch(SUPABASE_URL+"/functions/v1/game-api",{method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json"},body:text,keepalive:text.length<20000});
  const json=await res.json().catch(()=>({}));
  if(!res.ok)throw {status:res.status};
@@ -808,6 +809,7 @@ async function api(body){
 function cloudError(e){
  console.warn(e);
  if(e.status==="noid")return toast("クラウドに保存できません。LINE DevelopersのScopeで openid をオンにしてください。");
+ if(e.status===401&&pcMode){cloud=null;session.set(PC_SESSION,"");location.reload();return}
  if(e.status===401){cloud=null;try{liff.logout()}catch(x){}return toast("ログインの期限が切れました。ページを開き直して、もう一度LINEログインしてください。")}
  toast("サーバーに接続できません。いまはこの端末に保存しています。");
 }
@@ -827,13 +829,6 @@ async function reloadCloud(c){
 /* COINや持ち物が変わる操作。計算はサーバーがする */
 async function money(op,args={}){
  return queued(async()=>{
-  if(pcMode){
-   if(op==="say"){toast("PCモードではチャットは使えません。");return null}
-   const r=applyOp(d,op,args,Math.random,today());
-   writeLocal();renderStats();
-   if(r.error){toast(r.error);return null}
-   return r.result;
-  }
   const c=cloud;
   if(!c||c.key!==storageKey){toast("サーバーに接続できていません。ゲームを開き直してください。");return null}
   d.cloudDirty=false;
@@ -1779,7 +1774,6 @@ function drawRankList(){
 }
 async function drawRanking(){
  rankData=null;drawRankList();
- if(pcMode){$("rankingInfo").innerHTML="<p>PCモードではランキングは見られません。</p>";return}
  try{await pushCloud();rankData=await queued(()=>api({action:"ranking"}));drawRankList()}
  catch(e){$("rankingInfo").innerHTML="<p>ランキングを読み込めませんでした。開き直してください。</p>"}
 }
@@ -2393,8 +2387,8 @@ function showPcLogin(message=""){
   <input id="pcPass" type="password" autocomplete="current-password" placeholder="管理者パスワード" style="width:100%;box-sizing:border-box;font:inherit;padding:12px;border-radius:8px;border:1px solid #657c98;background:#0b1220;color:#fff;margin-bottom:8px">
   <button id="pcButton" class="primary" style="width:100%" onclick="pcLogin()">パスワードでログイン</button>
   <p id="pcMsg" style="color:#ff8a8a;min-height:1.4em"></p>
-  <p class="muted">パスワードで入ると、PC専用のデータで遊びます（LINEのデータとは別）。</p>
-  <button onclick="adminLogin()">管理者のLINEでログイン（LINEのデータ）</button>`);
+  <p class="muted">パスワードで入ると、管理者のLINEと同じデータで遊びます。</p>
+  <button onclick="adminLogin()">管理者のLINEでログイン</button>`);
  $("pcMsg").textContent=message;
  $("pcPass").addEventListener("keydown",e=>{if(e.key==="Enter")pcLogin()});
 }
@@ -2450,14 +2444,21 @@ async function openForPc(){
  }
  pcMode=true;startApp();
 }
-/* PC専用のデータ（サーバーやLINEのセーブには送らない） */
-function startPc(){
- cloud=null;storageKey=STORAGE_KEY+"_pc";d=loadData();
- if(d.name==="冒険者")d.name="管理者";
+/* パスワードで入ったPC：管理者のLINEと同じ、サーバーのデータを使う */
+async function startPc(){
+ cloud=null;storageKey=STORAGE_KEY+"_pcadmin";d=loadData();
+ let r;
+ try{r=await api({action:"load"})}catch(e){
+  console.warn(e);pcMode=false;
+  // 端末だけのデータで始めてしまわないように、ログイン画面で止める
+  return showPcLogin(e.status===404?"ADMIN_LINE_IDSの人のデータがありません。先にLINEで一度遊んでください。":"サーバーのデータを読めませんでした。game-apiの更新を確認してください。");
+ }
+ applyCloud(r.save||newMoney(),r.rev);
+ cloud={rev:r.rev,key:storageKey};
  if(d.character&&!characterTypes[d.character])d.character="hero";
  selectedCharacter=d.character||"hero";
  $("loading").classList.add("hidden");
- $("chatButton").classList.add("hidden");$("adminButton").classList.remove("hidden");
+ $("adminButton").classList.remove("hidden");
  updatePlayerDisplay();
  if((d.achievements||[]).includes("firstAdventure"))enterGame();else openCharacterSelect();
 }
