@@ -803,7 +803,7 @@ async function api(body){
  const text=JSON.stringify({...body,...auth});
  const res=await fetch(SUPABASE_URL+"/functions/v1/game-api",{method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json"},body:text,keepalive:text.length<20000});
  const json=await res.json().catch(()=>({}));
- if(!res.ok)throw {status:res.status};
+ if(!res.ok)throw {status:res.status,error:json.error};
  return json;
 }
 function cloudError(e){
@@ -2451,7 +2451,10 @@ async function startPc(){
  try{r=await api({action:"load"})}catch(e){
   console.warn(e);pcMode=false;
   // 端末だけのデータで始めてしまわないように、ログイン画面で止める
-  return showPcLogin(e.status===404?"ADMIN_LINE_IDSの人のデータがありません。先にLINEで一度遊んでください。":"サーバーのデータを読めませんでした。game-apiの更新を確認してください。");
+  const why={no_token:"game-apiが古いままです。新しいコードを貼ってDeployしてください。",
+   bad_session:"game-apiが、admin-api-v2でログインを確認できませんでした。",
+   no_player:"ADMIN_LINE_IDSの人のデータがありません。先にLINEで一度遊んでください。"}[e.error]||"サーバーのデータを読めませんでした。";
+  return showPcLogin(why+"（"+(e.status||"通信失敗")+(e.error?" "+e.error:"")+"）");
  }
  applyCloud(r.save||newMoney(),r.rev);
  cloud={rev:r.rev,key:storageKey};
