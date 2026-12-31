@@ -85,7 +85,38 @@ body.exploring header,body.exploring footer{display:none}
 .pad button{touch-action:none;font-size:20px}
 #toast{position:fixed;left:12px;right:12px;bottom:100px;max-width:440px;margin:auto;background:#0b1220;border:2px solid var(--gold);border-radius:10px;padding:12px;text-align:center;z-index:200;white-space:pre-line;pointer-events:none}
 .kota{width:64px;height:64px;shape-rendering:crispEdges;flex:none;image-rendering:pixelated}
-.cardFace{display:inline-block;background:#f5f7fb;color:#101827;border-radius:6px;padding:8px 10px;margin:2px;font-weight:700}
+.cardFace{display:inline-block;background:#f5f7fb;color:#101827;border:2px solid #c9a24a;border-radius:6px;width:46px;height:64px;line-height:60px;text-align:center;margin:3px;font-size:22px;font-weight:700;vertical-align:middle;box-shadow:0 3px 0 #0006}
+.cardFace.back{background:repeating-linear-gradient(45deg,#8f1f2c 0 5px,#c0313f 5px 10px)}
+.cardFace.deal{animation:deal .3s backwards}.cardFace.flip{animation:flip .5s}.cardFace.shake{animation:shake .2s infinite}
+.felt{background:radial-gradient(#238a5a,#10482f);border:4px solid #6b4423;border-radius:16px;padding:10px;text-align:center;margin-bottom:8px}
+.felt p{margin:4px 0}.felt small{display:block}
+.dealerStage{display:flex;align-items:center;gap:10px;margin:8px 0;padding:8px;border-radius:12px;background:linear-gradient(#4a1f3d,#24132e);border:2px solid #c9a24a}
+#dealerArt{width:92px;height:92px;flex:none;animation:bob 1.8s ease-in-out infinite}#dealerArt svg{width:100%;height:100%;display:block}
+#dealerArt.happy{animation:hop .4s 3}#dealerArt.sad{animation:shake .25s 3}
+#dealerSay{position:relative;flex:1;background:#f5f7fb;color:#101827;border-radius:12px;padding:10px;margin:0;font-weight:700}
+#dealerSay:before{content:"";position:absolute;left:-8px;top:50%;margin-top:-7px;border:7px solid transparent;border-left:0;border-right:8px solid #f5f7fb}
+.playing button,.playing input{pointer-events:none;opacity:.55}
+.reels{display:flex;gap:8px;justify-content:center;background:#c0313f;border:4px solid #f0c75e;border-radius:14px;padding:10px}
+.reel{width:84px;background:#f5f7fb;color:#101827;border-radius:8px;text-align:center;padding:6px;border:3px solid transparent}.reel svg{width:64px;height:64px;display:block;margin:auto}
+.reel.spin svg{animation:reelMove .09s linear infinite}.reel.reach{border-color:#ffd84a;box-shadow:0 0 16px #ffd84a}.reel.hitReel{animation:blink .3s 6;border-color:#f0a020}
+.wheelBox{position:relative;width:220px;height:220px;margin:8px auto}
+#wheel{width:100%;height:100%;transition:transform 3s cubic-bezier(.15,.7,.2,1)}#wheel svg{width:100%;height:100%;display:block}
+.pointer{position:absolute;left:50%;top:-4px;margin-left:-9px;border:9px solid transparent;border-top:18px solid #fff}
+#wheelNum{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;border-radius:50%;background:#f5f7fb;color:#101827;font-size:28px;line-height:64px;text-align:center}
+#wheelNum.red{background:#c0313f;color:#fff}#wheelNum.black{background:#000;color:#fff}#wheelNum.green{background:#1f8a4c;color:#fff}
+.bowl{min-height:52px}.bowl.rolling .die{animation:shake .18s infinite}
+#casinoGame.winGlow{animation:glow .5s 3}#casinoGame.loseShake{animation:shake .25s 2}
+.coinRain{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:150}
+.coinRain i{position:absolute;top:-24px;width:16px;height:16px;border-radius:50%;background:#ffd84a;border:3px solid #c98a12;animation:coinFall 1.4s ease-in both}
+.bigWin{position:absolute;left:0;right:0;top:38%;text-align:center;font-size:44px;color:#ffe27a;text-shadow:0 0 12px #ff7a00,0 4px 0 #7a2500;animation:appear .5s}
+@keyframes deal{from{opacity:0;transform:translate(60px,-60px) rotate(20deg)}}
+@keyframes flip{from{transform:scaleX(0)}}
+@keyframes shake{25%{transform:translateX(-4px) rotate(-4deg)}75%{transform:translateX(4px) rotate(4deg)}}
+@keyframes hop{50%{transform:translateY(-14px) scale(1.08)}}
+@keyframes reelMove{from{transform:translateY(-18px);opacity:.5}to{transform:translateY(18px);opacity:.5}}
+@keyframes blink{50%{background:#ffe27a}}
+@keyframes glow{50%{box-shadow:0 0 24px #ffd84a;border-color:#ffd84a}}
+@keyframes coinFall{to{transform:translateY(105vh) rotateY(720deg)}}
 .pond{height:110px;background:#2a6f9e;border:3px solid #5b3b24;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:8px}
 #float{width:16px;height:24px;background:linear-gradient(#ef7777 50%,#fff 50%);border-radius:8px}
 #float.bite{animation:bite .2s infinite alternate}
@@ -234,13 +265,14 @@ button{transition:transform .08s,filter .15s}button:active{transform:scale(.94);
    <div class="card"><h3>チンチロ</h3><p class="muted">サイコロ3個で親と勝負。</p><button onclick="go('casino-chinchiro')">あそぶ</button></div>
   </div>
   <div id="casinoPlay" class="hidden">
+   <div class="dealerStage"><div id="dealerArt"></div><p id="dealerSay">いらっしゃいませ！ディーラーのこたどんです。</p></div>
+   <div id="casinoGame" class="card">BET金額を決めて始めよう。</div>
    <label for="bet">BET金額</label><input id="bet" type="number" min="1" value="20">
    <div data-c="slots"><p class="muted">3つ揃い：10倍　2つ揃い：BET返却</p><button class="primary" style="width:100%" onclick="casino('slots')">スロットを回す</button></div>
    <div data-c="roulette"><p class="muted">当たれば2倍。0（緑）が出ると負け。</p><div class="grid"><button class="danger" onclick="casino('red')">赤に賭ける</button><button onclick="casino('black')">黒に賭ける</button></div></div>
    <div data-c="blackjack"><p class="muted">21に近いほうが勝ち。勝てば2倍。</p><button class="primary" style="width:100%" onclick="casino('blackjack')">カードを配る</button></div>
    <div data-c="highlow"><p class="muted">確率が低いほど高配当。同じ数字は負け。</p><button class="primary" style="width:100%" onclick="casino('highlow')">カードを引く</button></div>
    <div data-c="chinchiro"><p class="muted">目・シゴロで勝つと2倍、ゾロ目3倍、ピンゾロ5倍。引き分けは親の勝ち。</p><button class="primary" style="width:100%" onclick="casino('chinchiro')">サイコロを振る</button></div>
-   <div id="casinoGame" class="card">BET金額を決めて始めよう。</div>
   </div>
  </div>
 </section>
@@ -342,28 +374,80 @@ const characterTypes={
 };
 let selectedCharacter="hero";
 function characterSVG(type){
- const c=characterTypes[type]||characterTypes.hero;
- const body=c.robe?
- `<path fill="${c.coat}" d="M28 58H72L84 119H16Z"/><path fill="${c.armor}" d="M42 61H58L62 111H38Z"/>`:
- `<path fill="${c.coat}" d="M29 55H71L78 94H22Z"/><path fill="${c.armor}" d="M34 57H66L69 89H31Z"/>`;
- return `<svg viewBox="0 0 100 130" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
- <ellipse cx="50" cy="124" rx="28" ry="4" fill="#101827" opacity=".5"/>
- <path fill="${c.pants}" d="M30 91H48V120H29ZM52 91H70V120H52Z"/>
- <path fill="#292b35" d="M27 117H49V124H24ZM51 117H74V124H51Z"/>
- ${body}
- <path fill="${c.skin}" d="M18 61H29V91H20ZM71 61H82V91H72Z"/>
- <path fill="${c.skin}" d="M35 23H65V55H35Z"/>
- <path fill="${c.hair}" d="M30 29V13H42V7H63V13H72V33H65V23H39V34H30Z"/>
- <path fill="${c.hair2}" d="M29 27H36V48H30ZM66 25H73V47H66Z"/>
- <path fill="#fff" d="M39 34H46V39H39ZM55 34H62V39H55Z"/>
- <path fill="#26364c" d="M42 35H45V39H42ZM57 35H60V39H57Z"/>
- <path fill="#a85c50" d="M46 47H55V50H46Z"/>
- <path fill="${c.armor}" d="M32 57H68V64H32Z"/>
- ${type==="knight"?'<path fill="#d8e0e8" d="M26 57H74L69 91H31Z" opacity=".8"/>':""}
- ${type==="ranger"?'<path fill="#2f5c3a" d="M27 18L50 4L73 18V25H27Z"/><path fill="#8a5a32" d="M12 50H16V56H12ZM8 56H12V90H8ZM12 90H16V96H12Z"/>':""}
- ${type==="mage"?'<path fill="#392b25" d="M24 20L50 0L76 20H24Z"/><path fill="#a9d9f4" d="M46 8H54V15H46Z"/>':""}
- <path fill="${c.weapon}" d="M82 55H86V101H82Z"/><path fill="#d8b75c" d="M77 72H91V76H77Z"/>
- </svg>`;
+ const id=characterTypes[type]?type:"hero",c=characterTypes[id];
+ const O="#0d1322",G="#f0c75e";
+ const P=(d,f,o=true)=>`<path d="${d}" fill="${f}"${o?` stroke="${O}" stroke-width="2" stroke-linejoin="round"`:""}/>`;
+ const F=(d,f,op)=>`<path d="${d}" fill="${f}"${op?` opacity="${op}"`:""}/>`;
+ const cape={hero:["#b3303b","#7d1d2b"],cool:["#3a4d78","#232f4e"],knight:["#27439a","#182a66"],mage:["#3a2763","#241743"],ranger:["#2c5236","#1b3522"]}[id];
+ let s=F("M22 124L30 120H70L78 124L70 128H30Z","#070b14",".55");
+ // マント
+ s+=P("M32 54H68L82 70L90 112L78 106L72 118L62 104H38L28 118L22 106L10 112L18 70Z",cape[0]);
+ s+=F("M32 58L20 104L28 100L34 70ZM68 58L80 104L72 100L66 70Z",cape[1]);
+ if(id==="ranger")s+=P("M66 44L78 36L86 74L76 78Z","#7a4a28")+F("M76 26H80V40H76ZM82 28H86V42H82Z","#d9dce3")+F("M74 22H82V28H74ZM80 24H88V30H80Z","#d8524e");
+ // 足とブーツ
+ s+=P("M34 88H49V112H33ZM51 88H66L67 112H51Z",c.pants);
+ s+=P("M31 106H49V124H25V118L31 114Z","#2b2f3d")+P("M51 106H69V114L75 118V124H51Z","#2b2f3d");
+ s+=F("M31 106H49V110H31ZM51 106H69V110H51Z",G);
+ // 胴体
+ if(c.robe){
+  s+=P("M34 54H66L76 116L60 112L50 118L40 112L24 116Z",c.coat);
+  s+=F("M45 56H55L60 112L50 116L40 112Z",c.armor)+F("M26 112L40 108L50 114L60 108L74 112L76 116L60 112L50 118L40 112L24 116Z",G);
+ }else{
+  s+=P("M33 54H67L64 80L70 96L54 92L50 98L46 92L30 96L36 80Z",c.coat);
+  s+=P("M37 55H63L60 74L50 80L40 74Z",c.armor);
+  s+=F("M37 55H50V78L40 74Z","#ffffff",".28")+F("M49 58H51V76H49Z",O,".5");
+ }
+ s+=P("M35 80H65V87H35Z","#4a2f22")+P("M45 79H55V88H45Z",G)+F("M48 82H52V85H48Z","#d8524e");
+ // 腕と手甲
+ s+=P("M25 58L34 56L32 80L22 82Z",c.coat)+P("M66 56L75 58L78 76L68 78Z",c.coat);
+ s+=P("M21 76H33V92H22Z",c.armor)+P("M68 72H81V88H70Z",c.armor);
+ s+=P("M23 92H31V99H23Z",c.skin)+P("M72 86H81V94H72Z",c.skin);
+ // 肩当て
+ if(id!=="mage"){
+  const big=id==="knight"?4:0;
+  s+=P(`M${22-big} 56L34 ${50-big}L40 58L36 68L${24-big} 68Z`,c.armor)+P(`M${78+big} 56L66 ${50-big}L60 58L64 68L${76+big} 68Z`,c.armor);
+  s+=F(`M${24-big} 58L33 ${53-big}L36 58L${26-big} 62ZM${76+big} 58L67 ${53-big}L64 58L${74+big} 62Z`,"#ffffff",".45");
+ }else s+=P("M28 54L45 58L40 66L24 68Z",c.armor)+P("M72 54L55 58L60 66L76 68Z",c.armor)+F("M47 58L50 54L53 58L50 64Z","#7ef0ff");
+ // えり
+ s+=P("M37 49L47 57L40 63L34 54Z",cape[0])+P("M63 49L53 57L60 63L66 54Z",cape[0]);
+ // 顔
+ s+=P("M36 25H64V44L57 52H43L36 44Z",c.skin)+F("M57 30H63V44L57 51Z","#8a4a38",".22");
+ s+=F("M39 34L47 36V37H39ZM61 34L53 36V37H61Z",O);
+ s+=F("M40 37H47V41H41ZM53 37H60L59 41H53Z","#fff");
+ const iris={hero:"#2f7fe0",cool:"#3fd0e8",knight:"#3b9a63",mage:"#b45cff",ranger:"#d08a1e"}[id];
+ s+=F("M43 37H47V41H43ZM53 37H57V41H53Z",iris)+F("M44 38H46V41H44ZM54 38H56V41H54Z",O)+F("M45 37H47V39H45ZM55 37H57V39H55Z","#fff");
+ s+=F("M45 47H53L56 45V47L53 49H46Z","#8c3f38");
+ // 髪
+ s+=P(id==="cool"?"M32 44L30 22L38 10L36 18L48 6L50 12L66 8L64 14L72 20L69 42L64 30L58 34L56 26L48 40L44 28L37 34L36 46Z"
+   :"M32 42L28 24L34 25L30 14L40 17L42 5L50 13L60 4L60 14L72 12L67 22L74 27L68 42L64 30L57 33L53 25L48 33L44 27L36 36Z",c.hair);
+ s+=F("M40 18L48 12L46 22ZM55 14L62 14L58 22Z","#ffffff",".4")+F("M32 30L36 26V38L34 42ZM68 30L64 26L65 37L68 41Z",c.hair2);
+ // 職業ごとの装備
+ const sword=(x,blade)=>P(`M${x} 14L${x+6} 24V74H${x-6}V24Z`,blade)+F(`M${x-4} 24L${x} 18V74H${x-4}Z`,"#ffffff",".7")+F(`M${x-1} 26H${x+1}V70H${x-1}Z`,"#7d92b0")
+   +P(`M${x-11} 72H${x+11}L${x+8} 80H${x-8}Z`,G)+P(`M${x-3} 80H${x+3}V98H${x-3}Z`,"#4a2f22")+P(`M${x-5} 98H${x+5}V104H${x-5}Z`,G)+F(`M${x-2} 74H${x+2}V78H${x-2}Z`,"#4ee6ff");
+ const hand=P("M71 84H82V94H71Z",c.skin);
+ if(id==="hero"){
+  s+=F("M34 28H66V32H34Z","#c93b40")+F("M47 27H53V33H47Z",G)+P("M65 28L80 24L76 30L82 36L65 32Z","#c93b40");
+  s+=sword(84,c.weapon)+hand+F("M88 8H90V18H88ZM84 12H94V14H84Z","#fff");
+ }else if(id==="cool"){
+  s+=P("M34 49H66L62 60L50 56L38 60Z","#d8424e")+P("M62 54L84 50L96 60L80 60L90 70L64 60Z","#d8424e");
+  s+=P("M80 90L97 36L98 26L91 33L74 88Z",c.weapon)+P("M70 86L86 92L84 96L68 90Z",G)+hand;
+  s+=P("M26 94L6 58L4 48L11 55L32 91Z",c.weapon)+P("M20 98L36 90L38 94L22 102Z",G)+P("M22 90H32V99H22Z",c.skin);
+ }else if(id==="knight"){
+  s+=P("M32 30L34 14L44 8H56L66 14L68 30L62 28L58 22H42L38 28Z","#c9d4e2")+F("M36 16L44 11H50V20H40L36 24Z","#ffffff",".55")+P("M46 20H54V30L50 34L46 30Z",G);
+  s+=P("M48 10L46 2L60 0L78 8L72 10L82 18L62 14L56 10Z","#d8424e");
+  s+=sword(85,c.weapon)+hand;
+  s+=P("M8 66L24 60L40 66L38 92L24 108L10 92Z","#d9e1ec")+P("M13 70L24 65L35 70L33 89L24 100L15 89Z","#27439a")+F("M22 70H26V95H22ZM16 78H32V82H16Z",G);
+ }else if(id==="mage"){
+  s+=P("M18 30L36 22L44 4L66 0L56 8L64 22L82 30L64 28H36Z","#4a3280")+F("M36 22H64V27H36Z",G)+F("M50 9L52 14L57 15L53 18L54 23L50 20L46 23L47 18L43 15L48 14Z","#ffe27a");
+  s+=P("M82 34H87V118H82Z","#7a4a28")+P("M74 30L78 18L84 26L90 14L96 30L90 42H78Z",G)
+   +`<circle cx="84.500" cy="28" r="8" fill="${c.weapon}" stroke="${O}" stroke-width="2"/><circle cx="82" cy="25.500" r="2.500" fill="#fff"/>`+hand;
+  s+=F("M8 60H12V64H8ZM16 46H19V49H16ZM92 56H95V59H92ZM6 84H9V87H6Z","#7ef0ff");
+ }else{
+  s+=P("M30 40L28 18L42 7H58L72 18L70 40L64 26L56 20H44L36 26Z","#3f7a4c")+F("M34 18L43 11H50L40 20L35 30Z","#ffffff",".22")+P("M62 10L80 0L76 8L84 8L70 18Z","#e8e2d0");
+  s+=`<path d="M84 34Q104 72 84 112" fill="none" stroke="${O}" stroke-width="7"/><path d="M84 34Q104 72 84 112" fill="none" stroke="${c.weapon}" stroke-width="4"/><path d="M84 35V111" stroke="#e8e2d0" stroke-width="1"/>`;
+  s+=P("M87 68H97V80H87Z","#4a2f22")+F("M70 73H96V76H70Z","#d9dce3")+P("M70 68L60 74.500L70 81Z","#cfd8e6")+P("M71 70H82V84H71Z",c.skin);
+ }
+ return `<svg viewBox="0 0 100 130" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">${s}</svg>`;
 }
 function renderCharacter(type){
  return characterSVG(type);
@@ -681,6 +765,13 @@ async function reloadCloud(c){
 /* COINや持ち物が変わる操作。計算はサーバーがする */
 async function money(op,args={}){
  return queued(async()=>{
+  if(pcMode){
+   if(op==="say"){toast("PCモードではチャットは使えません。");return null}
+   const r=applyOp(d,op,args,Math.random,today());
+   writeLocal();renderStats();
+   if(r.error){toast(r.error);return null}
+   return r.result;
+  }
   const c=cloud;
   if(!c||c.key!==storageKey){toast("サーバーに接続できていません。ゲームを開き直してください。");return null}
   d.cloudDirty=false;
@@ -725,13 +816,15 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 let toastTimer;
 function toast(text){const t=$("toast");t.textContent=text;t.classList.remove("hidden");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.add("hidden"),2600)}
 function today(){return new Date().toLocaleDateString("sv-SE")}
+let coinHold=null;
 function renderStats(){
- $("level").textContent=d.level;$("coin").textContent=d.coin;
+ const coin=coinHold??d.coin;
+ $("level").textContent=d.level;$("coin").textContent=coin;
  const need=d.level*50;
  $("expText").textContent=d.exp+"/"+need;
  $("expBar").style.width=Math.min(100,d.exp/need*100)+"%";
  drawChatBadge();
- $("shopCoin").textContent=d.coin;$("casinoCoin").textContent=d.coin;
+ $("shopCoin").textContent=coin;$("casinoCoin").textContent=coin;
 }
 function show(id){
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
@@ -1316,7 +1409,7 @@ function loop(time){
 }
 // 数字や結果が変わったら、ぽんと出す
 function watchChanges(){
- for(const id of ["coin","level","casinoCoin","shopCoin","casinoGame","mapMsg","goalText","battleText"]){
+ for(const id of ["coin","level","casinoCoin","shopCoin","mapMsg","goalText","battleText"]){
   const el=$(id);if(!el)continue;
   new MutationObserver(()=>{if(el.textContent===el.dataset.last)return;el.dataset.last=el.textContent;el.classList.remove("popIn");void el.offsetWidth;el.classList.add("popIn")}).observe(el,{childList:true,characterData:true,subtree:true});
  }
@@ -1505,6 +1598,7 @@ function drawRankList(){
 }
 async function drawRanking(){
  rankData=null;drawRankList();
+ if(pcMode){$("rankingInfo").innerHTML="<p>PCモードではランキングは見られません。</p>";return}
  try{await pushCloud();rankData=await queued(()=>api({action:"ranking"}));drawRankList()}
  catch(e){$("rankingInfo").innerHTML="<p>ランキングを読み込めませんでした。開き直してください。</p>"}
 }
@@ -1576,59 +1670,193 @@ function route(){
   const one=!!document.querySelector(`[data-c="${game}"]`);
   $("casinoList").classList.toggle("hidden",one);$("casinoPlay").classList.toggle("hidden",!one);
   document.querySelectorAll("[data-c]").forEach(e=>e.classList.toggle("hidden",e.dataset.c!==game));
-  if(one){$("casinoTitle").textContent=document.querySelector(`#casinoList button[onclick="go('casino-${game}')"]`).parentElement.querySelector("h3").textContent;if(d.hl)drawHighLow()}
+  if(one){$("casinoTitle").textContent=document.querySelector(`#casinoList button[onclick="go('casino-${game}')"]`).parentElement.querySelector("h3").textContent;$("dealerArt").innerHTML=dealerArt();if(d.hl)drawHighLow();else if(d.bj)drawBlackjack()}
  }
  if(kind==="mini")openMini(game);
 }
 
 /* カジノ */
 let casinoBusy=false;
-async function casinoOp(op,args){
- if(casinoBusy)return null;
- casinoBusy=true;try{return await money(op,args)}finally{casinoBusy=false}
+const STILL=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const wait=ms=>new Promise(r=>setTimeout(r,STILL?0:ms));
+/* 1回の勝負が終わるまで、ボタンを押せないようにする */
+async function casinoRun(fn){
+ if(casinoBusy)return;
+ casinoBusy=true;$("casinoPlay").classList.add("playing");
+ try{await fn()}finally{coinHold=null;renderStats();casinoBusy=false;$("casinoPlay").classList.remove("playing")}
+}
+/* 演出が終わるまで、COINの表示に結果を出さない */
+async function casinoOp(op,args,bet=0){
+ const before=d.coin;coinHold=before;
+ const r=await money(op,args);
+ if(r){coinHold=Math.max(0,before-bet);renderStats()}
+ return r;
 }
 const showCasino=html=>$("casinoGame").innerHTML=html;
-async function casino(game){
+
+/* こたどんディーラー */
+const DEALER=[[R(10,0,12,8),"#161b2e"],[R(11,1,2,5),"#3a4466"],[R(10,6,12,2),"#d8424e"],[R(7,8,18,2),"#161b2e"],
+ [R(8,24,16,4),"#2b2140"],[R(15,24,2,4),"#f5f7fb"],[R(15,25,2,1),"#f0c75e"],[R(15,27,2,1),"#f0c75e"],
+ [R(11,21,4,4),"#d8424e"],[R(17,21,4,4),"#d8424e"],[R(15,22,2,2),"#8f1f2c"]];
+function dealerArt(){
+ return svgBox(kotaSVG+DEALER.map(([f,c])=>{let s="";for(let y=0;y<32;y++)for(let x=0;x<32;x++)if(f(x,y))s+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"/>`;return s}).join(""));
+}
+function dealerTalk(text,mood=""){
+ $("dealerSay").textContent=text;
+ const a=$("dealerArt");if(!a.firstChild)a.innerHTML=dealerArt();
+ a.className="";void a.offsetWidth;a.className=mood;
+}
+/* 勝ち：コインが降る　負け：画面がゆれる */
+function celebrate(kind,text){
+ dealerTalk(text,kind==="lose"?"sad":kind==="draw"?"":"happy");
+ const g=$("casinoGame");g.classList.remove("winGlow","loseShake");void g.offsetWidth;
+ if(kind==="lose"){g.classList.add("loseShake");return}
+ if(kind==="draw")return;
+ g.classList.add("winGlow");
+ if(STILL)return;
+ const box=document.createElement("div");box.className="coinRain";
+ const n=kind==="big"?60:24;
+ for(let i=0;i<n;i++){const c=document.createElement("i");c.style.left=Math.random()*96+"%";c.style.animationDelay=Math.random()*.7+"s";c.style.animationDuration=1+Math.random()*.8+"s";box.appendChild(c)}
+ if(kind==="big")box.insertAdjacentHTML("beforeend",'<b class="bigWin">大当たり！</b>');
+ document.body.appendChild(box);setTimeout(()=>box.remove(),2600);
+}
+const winKind=(win,bet)=>win>=bet*3?"big":"win";
+
+function casino(game){ // game: slots|red|black|chinchiro|highlow|blackjack
  if(d.bj){drawBlackjack();return toast("先にブラックジャックを終わらせてください。")}
  if(d.hl){drawHighLow();return toast("先にハイ＆ローを終わらせてください。")}
  const op=game==="highlow"?"hlDeal":game==="blackjack"?"bjDeal":game;
- const r=await casinoOp(op,{bet:Number($("bet").value)});if(!r)return;
- if(game==="slots")showCasino(`<div class="big">${r.r.join("　")}</div><p>${r.same?"大当たり！ "+r.win+" COIN":r.pair?"2つ揃い！BET返却。":"残念！はずれ！"}</p>`);
- else if(game==="red"||game==="black")showCasino(`<h3>ルーレット結果</h3><div class="big">${r.color}の${r.n}</div><p>${r.won?"勝利！ "+r.win+" COIN獲得！":"負け！"}</p>`);
- else if(game==="chinchiro"){
-  const row=(label,h)=>`<p>${label}：${h.dice.map(die).join("")}<br>${h.name}</p>`;
-  showCasino(`<h3>チンチロ（BET ${r.bet}）</h3>${row("あなた",r.me)}${row("親",r.boss)}<p><b>${r.won?"勝利！ "+r.win+" COIN獲得！":r.me.power===r.boss.power?"引き分けは親の勝ち…":"負け！"}</b></p>`);
- }else if(game==="highlow")drawHighLow();
- else if(r.finished)drawBlackjack(r.result,r.finished);
- else drawBlackjack();
+ const bet=Number($("bet").value);
+ return casinoRun(async()=>{
+  const r=await casinoOp(op,{bet},bet);if(!r)return;
+  if(game==="slots")await playSlots(r,bet);
+  else if(game==="red"||game==="black")await playRoulette(r,bet);
+  else if(game==="chinchiro")await playChinchiro(r);
+  else if(game==="highlow"){dealerTalk("このカードより上？ 下？");drawHighLow(true)}
+  else await playBlackjack(r,0,0);
+ });
 }
+
+/* スロット */
+const SLOT_ART={
+ "剣":sprite([T(16,1,6,3),R(13,6,6,16),R(8,21,16,3),R(14,24,4,7)],"#cfe0f5",[[R(15,4,2,17),"#ffffff"],[R(9,22,14,1),"#f0c75e"],[R(15,25,2,5),"#8a5a32"]]),
+ "盾":sprite([R(5,4,22,13),E(16,17,11,13)],"#4a7fd6",[[R(14,6,4,21),"#f0c75e"],[R(8,12,16,4),"#f0c75e"]]),
+ "星":sprite([T(16,1,13,5),R(2,12,28,5),E(16,18,8,6),T(10,16,14,4),T(22,16,14,4)],"#ffd84a",[[R(13,13,2,4),"#3b3f5c"],[R(18,13,2,4),"#3b3f5c"]]),
+ "王冠":sprite([R(4,16,24,11),T(7,5,12,4),T(16,2,15,5),T(25,5,12,4)],"#f5b83d",[[R(6,22,20,2),"#fff0b0"],[E(16,19,2,2),"#d8424e"],[E(8,20,1.500,1.500),"#4ee6ff"],[E(24,20,1.500,1.500),"#4ee6ff"]]),
+ "宝石":sprite([R(6,9,20,6),T(16,14,1,11),E(16,12,11,6),R(9,14,14,5),R(11,19,10,4),R(13,23,6,3),R(15,26,2,3)],"#43d6b5",[[R(9,10,6,3),"#d5fff5"],[R(10,15,12,1),"#1f9c85"]])
+};
+const reelFace=name=>svgBox(SLOT_ART[name])+`<small>${name}</small>`;
+async function playSlots(r,bet){
+ const names=Object.keys(SLOT_ART),reach=r.r[0]===r.r[1];
+ dealerTalk("スロット、回します！");
+ showCasino(`<div class="reels">${[0,1,2].map(i=>`<div class="reel spin" id="reel${i}">${reelFace(names[i])}</div>`).join("")}</div><p id="slotMsg">回転中…</p>`);
+ const reels=[0,1,2].map(i=>$("reel"+i)),stop=[900,1400,reach?3000:1900];
+ for(let t=0,i=0;t<stop[2]&&!STILL;t+=90,i++){
+  reels.forEach((el,n)=>{if(t<stop[n])el.innerHTML=reelFace(names[(i+n*2)%5]);else if(el.classList.contains("spin")){el.innerHTML=reelFace(r.r[n]);el.classList.remove("spin")}});
+  if(reach&&t>=1440&&t<1530){dealerTalk("リーチ！！ ドキドキ…","happy");reels[2].classList.add("reach")}
+  await wait(90);
+ }
+ reels.forEach((el,n)=>{el.innerHTML=reelFace(r.r[n]);el.className="reel"+(r.same||r.pair&&r.r.filter(x=>x===r.r[n]).length>1?" hitReel":"")});
+ $("slotMsg").innerHTML=`<b>${r.same?"大当たり！ "+r.win+" COIN":r.pair?"2つ揃い！BET返却。":"残念！はずれ！"}</b>`;
+ if(r.same)celebrate("big","すごい！3つ揃いです！");
+ else if(r.pair)celebrate("draw","2つ揃い！BETをお返しします。");
+ else celebrate("lose","残念…もう一回いきます？");
+}
+
+/* ルーレット */
+const WHEEL=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
+const REDS=[1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36];
+function wheelSVG(){
+ const step=360/37,pt=(deg,rad)=>{const a=(deg-90)*Math.PI/180;return (100+rad*Math.cos(a)).toFixed(2)+" "+(100+rad*Math.sin(a)).toFixed(2)};
+ return `<svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="99" fill="#6b4423"/>${WHEEL.map((n,i)=>{const a=i*step-step/2;
+  return `<path d="M100 100L${pt(a,92)}A92 92 0 0 1 ${pt(a+step,92)}Z" fill="${n===0?"#1f8a4c":REDS.includes(n)?"#c0313f":"#171b26"}" stroke="#f0c75e" stroke-width=".6"/><text x="100" y="19" fill="#fff" font-size="8" text-anchor="middle" transform="rotate(${i*step} 100 100)">${n}</text>`}).join("")}<circle cx="100" cy="100" r="50" fill="#2b2140" stroke="#f0c75e" stroke-width="3"/></svg>`;
+}
+async function playRoulette(r,bet){
+ dealerTalk("玉はどこに止まるかな…");
+ showCasino(`<div class="wheelBox"><div id="wheel">${wheelSVG()}</div><span class="pointer"></span><b id="wheelNum">?</b></div><p id="rouletteMsg">回転中…</p>`);
+ const end=360*5-WHEEL.indexOf(r.n)*360/37,w=$("wheel");
+ await wait(30);
+ w.style.transform=`rotate(${end}deg)`;
+ await wait(3200);
+ $("wheelNum").textContent=r.n;$("wheelNum").className=r.color==="赤"?"red":r.color==="黒"?"black":"green";
+ $("rouletteMsg").innerHTML=`<b>${r.color}の${r.n}　${r.won?"勝利！ "+r.win+" COIN獲得！":"負け！"}</b>`;
+ if(r.won)celebrate("win",r.color+"です！おめでとう！");else celebrate("lose",r.color+"でした…次こそ！");
+}
+
+/* トランプ */
 function face(c){return c===1?"A":c===11?"J":c===12?"Q":c===13?"K":String(c)}
-function hand(cards){return cards.map(c=>`<span class="cardFace">${face(c)}</span>`).join("")}
-function drawBlackjack(result,finished){
- const b=finished||d.bj;if(!b)return;
- $("casinoGame").innerHTML=`<h3>ブラックジャック（BET ${b.bet}）</h3><p>あなた：${hand(b.player)} 合計${total(b.player)}</p><p>ディーラー：${finished?hand(b.dealer)+" 合計"+total(b.dealer):hand([b.dealer[0]])+'<span class="cardFace">?</span>'}</p>${finished?`<p><b>${result}</b></p>`:'<div class="grid"><button onclick="hit()">ヒット</button><button onclick="stand()">スタンド</button></div>'}`;
+function card(c,cls="",delay=0){return `<span class="cardFace ${cls}" style="animation-delay:${delay}s">${c?face(c):""}</span>`}
+function hand(cards,from=cards.length){return cards.map((c,i)=>card(c,i>=from?"deal":"",i>=from?(i-from)*.25:0)).join("")}
+let shownPlayer=0;
+function bjHTML(b,dealerCards,footer,from){
+ const hidden=dealerCards.length<2;
+ return `<h3>ブラックジャック（BET ${b.bet}）</h3><div class="felt"><small>こたどん ${hidden?"":"合計"+total(dealerCards)}</small><div>${hand(dealerCards,hidden?0:dealerCards.length-1)}${hidden?card(0,"back"):""}</div><small>あなた 合計${total(b.player)}</small><div>${hand(b.player,from)}</div></div>${footer}`;
 }
-async function blackjackMove(op){
- const r=await casinoOp(op);if(!r)return;
- if(r.finished)drawBlackjack(r.result,r.finished);else drawBlackjack();
+const BJ_BUTTONS='<div class="grid"><button onclick="hit()">ヒット</button><button onclick="stand()">スタンド</button></div>';
+function drawBlackjack(from){
+ const b=d.bj;if(!b)return;
+ shownPlayer=b.player.length;
+ dealerTalk("ヒット？ それともスタンド？");
+ showCasino(bjHTML(b,[b.dealer[0]],BJ_BUTTONS,from??b.player.length));
+}
+async function playBlackjack(r,from){
+ if(!r.finished){drawBlackjack(from);return}
+ const b=r.finished;shownPlayer=0;
+ // こたどんが1枚ずつめくる
+ for(let k=1;k<=b.dealer.length;k++){
+  showCasino(bjHTML(b,b.dealer.slice(0,k),"<p>こたどんのターン…</p>",k===1?from:b.player.length));
+  await wait(k===1?800:700);
+ }
+ showCasino(bjHTML(b,b.dealer,`<p><b>${r.result}</b></p>`,b.player.length));
+ if(r.result.startsWith("勝利"))celebrate("win","お見事！あなたの勝ちです！");
+ else if(r.result.startsWith("引き分け"))celebrate("draw","引き分け！いい勝負でした。");
+ else celebrate("lose","こたどんの勝ち！えへへ。");
+}
+function blackjackMove(op){
+ return casinoRun(async()=>{
+  const from=d.bj?(shownPlayer||d.bj.player.length):0;
+  const r=await casinoOp(op);if(!r)return;
+  await playBlackjack(r,from);
+ });
 }
 function hit(){return blackjackMove("bjHit")}
 function stand(){return blackjackMove("bjStand")}
 
 /* ハイ＆ロー（払い戻し率は約95%） */
-function drawHighLow(){
+function drawHighLow(fresh){
  const h=d.hl;if(!h)return;
  const b=(high,label)=>{const r=highLowRate(h.card,high);return `<button onclick="highLow(${high})" ${r?"":"disabled"}>${label}${r?"（"+r+"倍）":""}</button>`};
- $("casinoGame").innerHTML=`<h3>ハイ＆ロー（BET ${h.bet}）</h3><p>今のカード：${hand([h.card])}</p><div class="grid">${b(true,"上")}${b(false,"下")}</div>`;
+ if(!fresh)dealerTalk("このカードより上？ 下？");
+ showCasino(`<h3>ハイ＆ロー（BET ${h.bet}）</h3><div class="felt"><div>${card(h.card,fresh?"deal":"")}${card(0,"back")}</div></div><div class="grid">${b(true,"上")}${b(false,"下")}</div>`);
 }
-async function highLow(high){
- const r=await casinoOp("hlGuess",{high});if(!r)return;
- showCasino(`<h3>ハイ＆ロー結果</h3><p>${hand([r.card])} → ${hand([r.next])}</p><p><b>${r.won?"勝利！ "+r.win+" COIN獲得！":"負け！"}</b></p>`);
+function highLow(high){
+ return casinoRun(async()=>{
+  const r=await casinoOp("hlGuess",{high});if(!r)return;
+  dealerTalk("めくります…！");
+  showCasino(`<h3>ハイ＆ロー</h3><div class="felt"><div>${card(r.card)}${card(0,"back shake")}</div></div>`);
+  await wait(900);
+  showCasino(`<h3>ハイ＆ロー結果</h3><div class="felt"><div>${card(r.card)}${card(r.next,"flip")}</div></div><p><b>${r.won?"勝利！ "+r.win+" COIN獲得！":"負け！"}</b></p>`);
+  if(r.won)celebrate("win","大正解！すごい読みです！");else celebrate("lose","はずれ…カードは気まぐれ！");
+ });
 }
 
 /* チンチロ */
 const PIPS=[[],[4],[0,8],[0,4,8],[0,2,6,8],[0,2,4,6,8],[0,2,3,5,6,8]];
 function die(n){return `<svg class="die" viewBox="0 0 30 30" role="img" aria-label="${n}"><rect width="30" height="30" rx="4" fill="#f5f7fb"/>${PIPS[n].map(i=>`<rect x="${5+i%3*8}" y="${5+Math.floor(i/3)*8}" width="4" height="4" fill="${n===1?"#d33":"#1b2435"}"/>`).join("")}</svg>`}
+async function playChinchiro(r){
+ showCasino(`<h3>チンチロ（BET ${r.bet}）</h3><div class="felt"><small>あなた</small><div class="bowl" id="diceMe"></div><p id="roleMe">　</p><small>親（こたどん）</small><div class="bowl" id="diceBoss"></div><p id="roleBoss">　</p></div><p id="chinMsg">　</p>`);
+ const roll=async(box,role,h,text)=>{
+  dealerTalk(text);
+  $(box).classList.add("rolling");
+  for(let i=0;i<9&&!STILL;i++){$(box).innerHTML=[0,0,0].map(()=>die(1+Math.floor(Math.random()*6))).join("");await wait(90)}
+  $(box).classList.remove("rolling");$(box).innerHTML=h.dice.map(die).join("");$(role).textContent=h.name;
+  await wait(500);
+ };
+ await roll("diceMe","roleMe",r.me,"あなたの番！えいっ！");
+ await roll("diceBoss","roleBoss",r.boss,"つぎはこたどんの番！");
+ $("chinMsg").innerHTML=`<b>${r.won?"勝利！ "+r.win+" COIN獲得！":r.me.power===r.boss.power?"引き分けは親の勝ち…":"負け！"}</b>`;
+ if(r.won)celebrate(winKind(r.win,r.bet),(r.me.power>0?r.me.name+"！":"勝ちです！")+"おめでとう！");else celebrate("lose","こたどんの勝ち！また勝負しよ。");
+}
 
 /* ミニゲーム */
 async function rewardText(game,value){
@@ -1952,35 +2180,102 @@ async function shareResult(){
 }
 
 /* 起動 */
-/* LINE（LIFF）の中で開いたときだけ遊べるようにする */
-function showLineOnly(failed,notAdmin){
- document.body.innerHTML=`<div style="max-width:420px;margin:12vh auto;padding:24px;text-align:center;border:2px solid #f5c65b;border-radius:16px;background:#1c2940">
+/* スマホはLINEの中で今までどおり。PCのブラウザは管理者パスワードが必要 */
+const ADMIN_API=SUPABASE_URL+"/functions/v1/admin-api-v2";
+const PC_SESSION="kotadon_admin_session"; // admin.html と共通
+const PC_LINE="kotadon_pc_line";
+let pcMode=false;
+const session={
+ get(k){try{return sessionStorage.getItem(k)||""}catch(e){return ""}},
+ set(k,v){try{v?sessionStorage.setItem(k,v):sessionStorage.removeItem(k)}catch(e){}}
+};
+async function adminApi(body){
+ const res=await fetch(ADMIN_API,{method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify(body)});
+ const json=await res.json().catch(()=>({}));
+ if(!res.ok)throw {status:res.status,error:json.error};
+ return json;
+}
+function gateScreen(title,body){
+ document.body.innerHTML=`<div style="max-width:420px;margin:8vh auto;padding:24px;text-align:center;border:2px solid #f5c65b;border-radius:16px;background:#1c2940">
   <svg viewBox="0 0 32 32" width="128" height="128" shape-rendering="crispEdges" role="img" aria-label="こたどん">${kotaSVG}</svg>
-  <h1 style="font-size:20px;color:#f5c65b">${failed?"読み込めませんでした":"LINEで遊んでね"}</h1>
-  <p>${failed?"通信状態を確認して、もう一度開いてください。":"こたどんWORLDは、スマホのLINEの中でだけ遊べます。"}</p>
-  <p><a href="https://liff.line.me/${LIFF_ID}" style="display:block;padding:14px;border-radius:10px;background:#06c755;color:#fff;font-weight:700;text-decoration:none">LINEで開く</a></p>
-  ${failed?"":notAdmin?`<p class="muted">このアカウントは管理者ではありません。</p><button onclick="liff.logout();location.reload()">ログアウト</button>`:`<button onclick="adminLogin()">管理者ログイン（PC）</button>`}</div>`;
+  <h1 style="font-size:20px;color:#f5c65b">${title}</h1>${body}
+  <p><a href="https://liff.line.me/${LIFF_ID}" style="display:block;padding:14px;border-radius:10px;background:#06c755;color:#fff;font-weight:700;text-decoration:none">LINEで開く</a></p></div>`;
+}
+function showLineOnly(){
+ gateScreen("読み込めませんでした","<p>通信状態を確認して、もう一度開いてください。</p>");
+}
+function showPcLogin(message=""){
+ gateScreen("管理者ログイン（PC）",`<p class="muted">PCで遊ぶには管理者パスワードが必要です。</p>
+  <input id="pcPass" type="password" autocomplete="current-password" placeholder="管理者パスワード" style="width:100%;box-sizing:border-box;font:inherit;padding:12px;border-radius:8px;border:1px solid #657c98;background:#0b1220;color:#fff;margin-bottom:8px">
+  <button id="pcButton" class="primary" style="width:100%" onclick="pcLogin()">パスワードでログイン</button>
+  <p id="pcMsg" style="color:#ff8a8a;min-height:1.4em"></p>
+  <p class="muted">パスワードで入ると、PC専用のデータで遊びます（LINEのデータとは別）。</p>
+  <button onclick="adminLogin()">管理者のLINEでログイン（LINEのデータ）</button>`);
+ $("pcMsg").textContent=message;
+ $("pcPass").addEventListener("keydown",e=>{if(e.key==="Enter")pcLogin()});
+}
+async function pcLogin(){
+ const password=$("pcPass").value,msg=$("pcMsg"),button=$("pcButton");
+ if(button.disabled)return;
+ if(!password.trim()){msg.textContent="パスワードを入力してください。";return}
+ button.disabled=true;msg.textContent="確認中…";
+ try{
+  const r=await adminApi({action:"passwordLogin",password});
+  if(!r.adminSession)throw {};
+  session.set(PC_SESSION,r.adminSession);session.set(PC_LINE,"");
+  location.reload();
+ }catch(e){
+  button.disabled=false;
+  msg.textContent=e.error==="wrong_password"?"パスワードが違います。":"ログインできませんでした。時間をおいてもう一度ためしてください。";
+ }
 }
 function initialize(){
  $("loginBox").classList.add("hidden");$("loading").classList.remove("hidden");
  initLiff().then(()=>{
   if(liff.isInClient())return startApp();
-  return openForAdmin();
- }).catch(e=>{console.warn(e);showLineOnly(true)});
+  return openForPc();
+ }).catch(e=>{console.warn(e);showLineOnly()});
 }
-/* PCのブラウザは管理者だけ */
-function adminLogin(){liff.login({redirectUri:location.href.split("#")[0]})}
-async function openForAdmin(){
- if(!liff.isLoggedIn())return showLineOnly();
- try{
-  const r=await api({action:"load"});
-  if(r.admin)return startApp();
-  showLineOnly(false,true);
- }catch(e){
-  // ログインの期限切れは、ログインし直してもらう
-  if(e.status===401||e.status==="noid"){liff.logout();return showLineOnly()}
-  showLineOnly(true);
+/* PCのブラウザ */
+function adminLogin(){
+ session.set(PC_LINE,"1");
+ if(liff.isLoggedIn())return location.reload();
+ liff.login({redirectUri:location.href.split("#")[0]});
+}
+async function openForPc(){
+ // 管理者のLINEを選んだとき
+ if(session.get(PC_LINE)&&liff.isLoggedIn()){
+  try{
+   const r=await api({action:"load"});
+   if(r.admin)return startApp();
+   session.set(PC_LINE,"");liff.logout();return showPcLogin("このLINEアカウントは管理者ではありません。");
+  }catch(e){
+   session.set(PC_LINE,"");
+   if(e.status===401||e.status==="noid"){liff.logout();return showPcLogin("LINEログインの期限が切れました。もう一度ログインしてください。")}
+   return showPcLogin("LINEの確認ができませんでした。");
+  }
  }
+ // パスワードでログイン済みか、毎回サーバーに確認する
+ const token=session.get(PC_SESSION);
+ if(!token)return showPcLogin();
+ try{
+  await adminApi({action:"list",adminSession:token});
+ }catch(e){
+  if(e.error==="bad_token")session.set(PC_SESSION,"");
+  return showPcLogin("もう一度ログインしてください。");
+ }
+ pcMode=true;startApp();
+}
+/* PC専用のデータ（サーバーやLINEのセーブには送らない） */
+function startPc(){
+ cloud=null;storageKey=STORAGE_KEY+"_pc";d=loadData();
+ if(d.name==="冒険者")d.name="管理者";
+ if(d.character&&!characterTypes[d.character])d.character="hero";
+ selectedCharacter=d.character||"hero";
+ $("loading").classList.add("hidden");
+ $("chatButton").classList.add("hidden");$("adminButton").classList.remove("hidden");
+ updatePlayerDisplay();
+ if((d.achievements||[]).includes("firstAdventure"))enterGame();else openCharacterSelect();
 }
 function startApp(){
  renderStats();
@@ -1991,6 +2286,7 @@ function startApp(){
  $("kotaTalk").textContent="こたどんだよ。冒険にはボクもついていくね！";
  setupControls();watchChanges();
  initLiff().then(()=>{
+  if(pcMode)return startPc();
   if(liff.isLoggedIn())return lineLogin();
   $("loading").classList.add("hidden");$("loginBox").classList.remove("hidden");
  }).catch(e=>console.warn(e));
