@@ -252,7 +252,7 @@ button{transition:transform .08s,filter .15s}button:active{transform:scale(.94);
   <button onclick="show('items')">持ち物</button><button onclick="show('character')">キャラクター</button>
   <button onclick="show('quest')">クエスト</button><button onclick="show('bestiary')">モンスター図鑑</button>
   <button onclick="show('profile')">プロフィール</button><button onclick="show('achievements')">称号・実績</button>
-  <button onclick="go('mini')">ミニゲーム</button><button onclick="show('ranking')">ランキング</button><button id="chatButton" onclick="go('support')">運営とチャット</button>
+  <button onclick="go('mini')">ミニゲーム</button><button onclick="show('ranking')">ランキング</button><button id="chatButton" onclick="go('support')">運営とチャット</button><button id="adminButton" class="hidden" onclick="openAdmin()">管理画面</button>
  </div></div>
 </section>
 
@@ -819,6 +819,8 @@ async function lineLogin(){
   try{
    const r=await api({action:"load"});
    rev=r.rev;
+   // 管理者かどうかはサーバーの返事で決める（管理画面側でも毎回確認する）
+   $("adminButton").classList.toggle("hidden",r.admin!==true);
    // この端末にだけ未送信の続きがあれば残す。それ以外はサーバーを優先
    if(r.save&&!(d.cloudDirty&&d.cloudRev===r.rev))applyCloud(r.save,r.rev);
    else d.cloudDirty=true;
@@ -1475,6 +1477,11 @@ async function sendChat(){
  const r=await money("say",{text});
  $("chatSend").disabled=false;
  if(r){$("chatText").value="";drawChat()}
+}
+async function openAdmin(){
+ save();
+ try{await pushCloud()}catch(e){}
+ location.href="admin.html";
 }
 function drawAchievements(){
  const titles=TITLES.map((t,i)=>{
