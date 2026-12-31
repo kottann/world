@@ -109,6 +109,9 @@ body.exploring header,body.exploring footer{display:none}
 .coinRain{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:150}
 .coinRain i{position:absolute;top:-24px;width:16px;height:16px;border-radius:50%;background:#ffd84a;border:3px solid #c98a12;animation:coinFall 1.4s ease-in both}
 .bigWin{position:absolute;left:0;right:0;top:38%;text-align:center;font-size:44px;color:#ffe27a;text-shadow:0 0 12px #ff7a00,0 4px 0 #7a2500;animation:appear .5s}
+#homePet:empty{display:none}#homePet svg{width:48px;height:48px;display:block}
+.stage #petArt svg{width:56px;height:56px}#petArt{align-self:flex-end}
+.gachaArt svg{width:160px;height:160px;animation:appear .6s,bob 1.8s .6s infinite}
 @keyframes deal{from{opacity:0;transform:translate(60px,-60px) rotate(20deg)}}
 @keyframes flip{from{transform:scaleX(0)}}
 @keyframes shake{25%{transform:translateX(-4px) rotate(-4deg)}75%{transform:translateX(4px) rotate(4deg)}}
@@ -221,7 +224,7 @@ button{transition:transform .08s,filter .15s}button:active{transform:scale(.94);
 <section id="home" class="page active">
  <div class="panel">
   <h2>冒険者の広場</h2>
-  <div class="card row" style="justify-content:flex-start"><svg class="kota" id="homeKota" viewBox="0 0 32 32" role="img" aria-label="こたどん"></svg><div><b>こたどん</b><div class="muted" id="kotaTalk"></div></div></div>
+  <div class="card row" style="justify-content:flex-start"><svg class="kota" id="homeKota" viewBox="0 0 32 32" role="img" aria-label="こたどん"></svg><div id="homePet"></div><div><b>こたどん</b><div class="muted" id="kotaTalk"></div></div></div>
   <div class="hero" id="homeHero"></div>
   <h3 id="welcome">冒険者よ、ようこそ！</h3>
   <p class="muted">世界を冒険し、仲間を集め、伝説の冒険者を目指そう。</p>
@@ -340,7 +343,7 @@ button{transition:transform .08s,filter .15s}button:active{transform:scale(.94);
 
 <div id="battle" class="hidden"><div class="inner">
  <h2>モンスターバトル</h2>
- <div class="stage"><div id="playerArt"></div><div id="enemyArt"></div></div>
+ <div class="stage"><div id="playerArt"></div><div id="petArt"></div><div id="enemyArt"></div></div>
  <div class="card"><div class="row"><b id="enemyName"></b><span>HP <span id="enemyHP"></span></span></div><div class="bar"><span id="enemyBar" style="background:#ed6767"></span></div></div>
  <div class="card">
   <div class="row"><span>自分HP <b id="battleHP"></b></span><span>MP <b id="battleMP"></b></span></div>
@@ -477,12 +480,12 @@ function loadData(){
 }
 let d=loadData(),enemy=null;
 /* ECONOMY-START：COINと持ち物の計算。LINEの人はサーバーで、ゲストはこの端末で同じコードを実行する */
-const MONEY_KEYS=["coin","totalEarned","inventory","gear","streak","lastLogin","completed","bj","hl","mini","earned","opened","daily","story","title","chat"];
+const MONEY_KEYS=["coin","totalEarned","inventory","gear","streak","lastLogin","completed","bj","hl","mini","earned","opened","daily","story","title","chat","pets","pet"];
 const EARN_CAP=1000; // 戦闘とミニゲームでもらえる1日の上限
-const PRICES={"回復薬":20,"上回復薬":80,"全回復薬":250,"魔力の水":60,"上魔力の水":200,"ひのきの棒":50,"鉄の剣":250,"鋼の剣":800,"英雄の剣":3000,"伝説の剣":12000,"かわのよろい":80,"鉄の鎧":350,"鋼の鎧":900,"英雄の鎧":3500,"伝説の鎧":13000,"こたどんリボン":500,"こたどん帽子":800,"こたどんマフラー":1500,"こたどん王冠":5000};
+const PRICES={"回復薬":20,"上回復薬":80,"全回復薬":250,"魔力の水":60,"上魔力の水":200,"ひのきの棒":50,"鉄の剣":250,"鋼の剣":800,"英雄の剣":3000,"伝説の剣":12000,"かわのよろい":80,"鉄の鎧":350,"鋼の鎧":900,"英雄の鎧":3500,"伝説の鎧":13000,"こたどんリボン":500,"こたどん帽子":800,"こたどんマフラー":1500,"こたどん王冠":5000,"超回復薬":600,"神の雫":1500,"炎の剣":1800,"氷の剣":6000,"神話の剣":40000,"星砕きの剣":120000,"炎の鎧":2000,"氷の鎧":7000,"神話の鎧":45000,"星守の鎧":130000,"こたどん天使":2500,"こたどん悪魔":2500,"こたどん海賊帽":3000};
 const SELL={"小魚":5,"虹色の魚":30,"ぬしの魚":100,"宝石の原石":80,"森の薬草":10,"鉄鉱石":25,"古代の欠片":60,"星のしずく":100};
-const SLOT={"ひのきの棒":"weapon","鉄の剣":"weapon","鋼の剣":"weapon","英雄の剣":"weapon","伝説の剣":"weapon","かわのよろい":"armor","鉄の鎧":"armor","鋼の鎧":"armor","英雄の鎧":"armor","伝説の鎧":"armor","こたどんリボン":"kota","こたどん帽子":"kota","こたどんマフラー":"kota","こたどん王冠":"kota"};
-const HEAL={"回復薬":{hp:30},"上回復薬":{hp:150},"全回復薬":{hp:1e9},"魔力の水":{mp:20},"上魔力の水":{mp:80}};
+const SLOT={"ひのきの棒":"weapon","鉄の剣":"weapon","鋼の剣":"weapon","英雄の剣":"weapon","伝説の剣":"weapon","かわのよろい":"armor","鉄の鎧":"armor","鋼の鎧":"armor","英雄の鎧":"armor","伝説の鎧":"armor","こたどんリボン":"kota","こたどん帽子":"kota","こたどんマフラー":"kota","こたどん王冠":"kota","炎の剣":"weapon","氷の剣":"weapon","神話の剣":"weapon","星砕きの剣":"weapon","炎の鎧":"armor","氷の鎧":"armor","神話の鎧":"armor","星守の鎧":"armor","こたどん天使":"kota","こたどん悪魔":"kota","こたどん海賊帽":"kota"};
+const HEAL={"回復薬":{hp:30},"上回復薬":{hp:150},"全回復薬":{hp:1e9},"魔力の水":{mp:20},"上魔力の水":{mp:80},"超回復薬":{hp:500},"神の雫":{hp:1e9,mp:1e9}};
 const MONSTER_COIN={"スライム":20,"森のコウモリ":30,"キノコ兵士":40,"洞窟ゴーレム":80,"闇のスライム":60,"古代の守護者":180,"遺跡の魔物":120,"毒グモ":30,"ドクロ剣士":85,"氷の精":70,"ミミック":150,"暗黒騎士":190,"ゴースト":50,"炎の精":90,"子ドラゴン":130,"死神":180,"やみこたどん":160};
 // エリアのボス（この順番で倒して、宝を集める）
 const BOSSES=[
@@ -492,7 +495,34 @@ const BOSSES=[
 ];
 // 塔は10000階まで。10階に魔王がいる
 const TOWER_TOP=10000,DEMON_FLOOR=10,CLEAR_BONUS=2000;
-const storyOf=d=>({treasures:[],floor:0,cleared:false,...(d.story||{})});
+const storyOf=d=>({treasures:[],floor:0,cleared:false,under:0,...(d.story||{})});
+// 裏世界は地上の塔300階で開放。地下100階まで
+const UNDER_OPEN=300,UNDER_TOP=100,UNDER_BONUS=20000;
+// 敵は 属性40 × 種族25 = 1000種類
+const PREFIXES=["はぐれ","野生の","怒れる","毒の","灼熱の","氷結の","雷の","岩の","風の","闇の","光の","血塗られた","呪われた","古の","鋼の","黄金の","白銀の","蒼き","紅の","翠の","紫電の","狂乱の","影の","霧の","嵐の","太陽の","月光の","冥界の","天空の","伝説の",
+ "苔むした","結晶の","機械仕掛けの","溶岩の","凍てつく","菌糸の","砂塵の","深海の","星喰いの","虚無の"];
+const SPECIES=["スライム","コウモリ","毒グモ","キノコ兵士","ドクロ剣士","氷の精","ゴーレム","ミミック","暗黒騎士","守護者","魔物","ゴースト","炎の精","子ドラゴン","死神","こたどん","オオカミ","大蛇","サソリ","目玉","樹人","クラゲ","鬼","機械兵","怪鳥"];
+function parseFoe(name){
+ const p=PREFIXES.findIndex(x=>String(name).startsWith(x)&&SPECIES.indexOf(String(name).slice(x.length))>=0);
+ return p<0?null:{p,s:SPECIES.indexOf(String(name).slice(PREFIXES[p].length))};
+}
+// ペット（ガチャ200COIN）。同じ子が出るとレベルが上がる（最大10）
+const GACHA_PRICE=200,PET_MAX=10;
+const PETS={
+ "ころころスライム":{rank:"N",type:"atk",v:.10},"ちびコウモリ":{rank:"N",type:"heal",v:.02},"ぴよ丸":{rank:"N",type:"exp",v:.10},
+ "子ぎつね":{rank:"R",type:"atk",v:.20},"まるがめ":{rank:"R",type:"guard",v:.10},"ようせい":{rank:"R",type:"heal",v:.04},
+ "ちびドラゴン":{rank:"SR",type:"atk",v:.35},"氷ペンギン":{rank:"SR",type:"guard",v:.18},"月ねこ":{rank:"SR",type:"mp",v:5},
+ "不死鳥のヒナ":{rank:"SSR",type:"heal",v:.08},"黄金ドラゴン":{rank:"SSR",type:"atk",v:.60},"星くじら":{rank:"SSR",type:"guard",v:.30}
+};
+const PET_RATES=[["N",60],["R",28],["SR",10],["SSR",2]];
+const ITEM_GACHA={
+ N:["回復薬","上回復薬","魔力の水","ひのきの棒","かわのよろい"],
+ R:["全回復薬","上魔力の水","超回復薬","鉄の剣","鉄の鎧","こたどんリボン","こたどん帽子"],
+ SR:["神の雫","鋼の剣","鋼の鎧","炎の剣","炎の鎧","こたどんマフラー","こたどん天使","こたどん悪魔","こたどん海賊帽"],
+ SSR:["英雄の剣","英雄の鎧","氷の剣","氷の鎧","こたどん王冠"]
+};
+const ITEM_RATES=[["N",70],["R",22],["SR",7],["SSR",1]];
+function pickRank(rates,rand){let r=rand()*100;for(const [rank,w] of rates){if(r<w)return rank;r-=w}return rates[0][0]}
 // 称号（条件を満たすと付けられる）
 const TITLES=[
  {name:"かけだし冒険者",desc:"はじめから",check:d=>true},
@@ -504,6 +534,9 @@ const TITLES=[
  {name:"魔王を討ちし者",desc:"魔王を倒す",check:d=>storyOf(d).cleared},
  {name:"天空の探索者",desc:"塔の100階を突破する",check:d=>storyOf(d).floor>=100},
  {name:"深淵の王",desc:"塔の1000階を突破する",check:d=>storyOf(d).floor>=1000},
+ {name:"裏世界の探検家",desc:"裏世界の1階を突破する",check:d=>storyOf(d).under>=1},
+ {name:"裏世界の覇者",desc:"裏世界の100階を突破する",check:d=>storyOf(d).under>=UNDER_TOP},
+ {name:"ペットの友",desc:"ペットを6種類集める",check:d=>Object.keys(d.pets||{}).length>=6},
  {name:"大富豪",desc:"COINを5000以上持つ",check:d=>d.coin>=5000},
  {name:"皆勤の冒険者",desc:"7日連続でログインする",check:d=>(d.streak||0)>=7},
  {name:"達人の冒険者",desc:"レベル15になる",check:d=>(d.level||1)>=15}
@@ -667,8 +700,9 @@ function applyOp(d,op,args,rand,today){
    d.story={...s,treasures:[...s.treasures,b.treasure]};pay(d,b.coin);
    return ok({coin:b.coin,drop:"",treasure:b.treasure});
   }
-  if(!own(MONSTER_COIN,a.monster))return no("その敵はいません。");
-  const r=grant(d,today,MONSTER_COIN[a.monster],[]);
+  const foe=parseFoe(a.monster);
+  if(!own(MONSTER_COIN,a.monster)&&!foe)return no("その敵はいません。");
+  const r=grant(d,today,own(MONSTER_COIN,a.monster)?MONSTER_COIN[a.monster]:40+foe.p*4,[]);
   const drop=rand()<.3?"回復薬":"";if(drop)d.inventory.push(drop);
   return ok({coin:r.coin,drop});
  }
@@ -680,6 +714,34 @@ function applyOp(d,op,args,rand,today){
   d.story={...s,floor:n,cleared:s.cleared||n===DEMON_FLOOR};
   if(n===DEMON_FLOOR&&!s.cleared){pay(d,CLEAR_BONUS);return ok({coin:CLEAR_BONUS,cleared:true})}
   return ok({coin:grant(d,today,n%10===0?300:40+Math.min(n,20)*10,[]).coin});
+ }
+ if(op==="underWin"){
+  const s=storyOf(d),n=a.floor;
+  if(s.floor<UNDER_OPEN)return no("裏世界は地上の塔"+UNDER_OPEN+"階で開きます。");
+  if(!Number.isInteger(n)||n<1||n>UNDER_TOP||n>s.under+1)return no("その階にはまだ進めません。");
+  if(n<=s.under)return ok({coin:grant(d,today,30,[]).coin});
+  d.story={...s,under:n};
+  if(n===UNDER_TOP){pay(d,UNDER_BONUS);return ok({coin:UNDER_BONUS,underCleared:true})}
+  return ok({coin:grant(d,today,n%10===0?500:150,[]).coin});
+ }
+ if(op==="petGacha"){
+  if(d.coin<GACHA_PRICE)return no("COINが足りません。");
+  d.coin-=GACHA_PRICE;
+  const rank=pickRank(PET_RATES,rand),list=Object.keys(PETS).filter(n=>PETS[n].rank===rank),name=list[Math.floor(rand()*list.length)];
+  const pets={...(d.pets||{})},lv=pets[name]||0;
+  if(lv>=PET_MAX){d.coin+=100;return ok({name,rank,level:lv,refund:100})}
+  pets[name]=lv+1;d.pets=pets;if(!d.pet)d.pet=name;
+  return ok({name,rank,level:lv+1,refund:0});
+ }
+ if(op==="petSet"){
+  if(a.name!==""&&!own(d.pets||{},a.name))return no("そのペットは持っていません。");
+  d.pet=a.name;return ok();
+ }
+ if(op==="itemGacha"){
+  if(d.coin<GACHA_PRICE)return no("COINが足りません。");
+  d.coin-=GACHA_PRICE;
+  const rank=pickRank(ITEM_RATES,rand),list=ITEM_GACHA[rank],name=list[Math.floor(rand()*list.length)];
+  d.inventory.push(name);return ok({name,rank});
  }
  if(op==="title"){
   const t=TITLES.find(t=>t.name===a.name);
@@ -973,12 +1035,15 @@ const COSTUMES={
  "こたどんリボン":[[T(8,3,11,5),"#ff6f91"],[T(14,3,11,5),"#ff6f91"],[R(10,7,3,3),"#c93f66"]],
  "こたどん帽子":[[R(9,2,14,7),"#3f6fd1"],[R(7,8,18,2),"#2b4f99"],[E(16,2,2,2),"#ffffff"]],
  "こたどんマフラー":[[R(5,20,22,3),"#e5484d"],[R(20,23,4,7),"#c93b40"]],
+"こたどん天使":[[(x,y)=>E(16,2,7,2.500)(x,y)&&!E(16,2,5,1.300)(x,y),"#ffd84a"],[E(3,14,3,6),"#ffffff"],[E(29,14,3,6),"#ffffff"]],
+ "こたどん悪魔":[[T(8,1,8,3),"#8f1f2c"],[T(24,1,8,3),"#8f1f2c"],[R(26,23,5,2),"#4a1f5a"],[T(29,18,6,3),"#4a1f5a"]],
+ "こたどん海賊帽":[[E(16,8,11,5),"#1b1f30"],[R(4,9,24,3),"#1b1f30"],[E(16,7,2.500,2.500),"#f5f7fb"],[R(5,11,22,1),"#f0c75e"],[R(8,13,6,5),"#1b1f30"]],
  "こたどん王冠":[[R(10,6,12,3),"#f5c65b"],[T(11,1,7,2),"#f5c65b"],[T(16,0,7,2),"#f5c65b"],[T(21,1,7,2),"#f5c65b"],[R(15,7,2,1),"#e5484d"]]
 };
 function kotaArt(name=d.gear.kota){
  return kotaSVG+(COSTUMES[name]||[]).map(([f,c])=>{let s="";for(let y=0;y<32;y++)for(let x=0;x<32;x++)if(f(x,y))s+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${c}"/>`;return s}).join("");
 }
-function drawKota(){$("homeKota").innerHTML=kotaArt()}
+function drawKota(){$("homeKota").innerHTML=kotaArt();drawPet()}
 
 /* モンスター */
 const slime=c=>sprite([E(16,22,12,8),T(16,6,12,8)],c,[...eyes(18,"#22263f"),[R(14,25,4,1),"#22263f"],[R(9,17,2,2),"#ffffffaa"]]);
@@ -1013,6 +1078,46 @@ arts["やみこたどん"]=kotaSVG.replaceAll("#f7f8fc","#5b4a86").replaceAll("#
 arts["大魔王"]=arts["魔王"].replaceAll("#8a45b5","#b5323f");
 const svgBox=inner=>`<svg viewBox="0 0 32 32" shape-rendering="crispEdges">${inner}</svg>`;
 
+/* 新しい種族の絵 */
+const RED=[[R(11,13,3,3),"#ff5566"],[R(18,13,3,3),"#ff5566"]];
+Object.assign(arts,{
+ "オオカミ":sprite([E(16,15,10,9),T(8,2,10,5),T(24,2,10,5),E(16,22,6,6),R(8,25,5,5),R(19,25,5,5)],"#8b93a7",[...RED,[E(16,21,4,3),"#e8ecf5"],[R(14,19,4,2),"#22263f"],[R(13,24,1,2),"#fff"],[R(18,24,1,2),"#fff"]]),
+ "大蛇":sprite([E(16,24,13,6),E(12,18,5,6),E(19,12,6,5),E(17,8,7,5)],"#5fa85a",[[R(13,6,2,3),"#ffd84a"],[R(19,6,2,3),"#ffd84a"],[R(16,13,1,4),"#e5484d"],[R(8,24,16,2),"#d8e8a0"]]),
+ "サソリ":sprite([E(16,21,9,7),E(6,13,5,4),E(26,13,5,4),R(5,15,4,8),R(23,15,4,8),R(14,3,4,14),E(19,4,4,3),R(6,27,3,4),R(23,27,3,4)],"#b5651d",[...[[R(12,19,2,2),"#22263f"],[R(18,19,2,2),"#22263f"]],[R(21,3,3,2),"#ffd84a"]]),
+ "目玉":sprite([E(16,16,11,11),T(5,1,8,3),T(27,1,8,3),R(9,26,3,5),R(20,26,3,5)],"#e8e0ea",[[E(16,16,6,6),"#7a3fd1"],[E(16,16,3,3),"#12091f"],[R(13,12,3,2),"#fff"]]),
+ "樹人":sprite([E(16,8,13,7),R(10,11,12,17),R(3,15,8,3),R(21,15,8,3),R(8,27,6,4),R(18,27,6,4)],"#8a5a32",[[E(16,7,11,5),"#4f9a45"],[R(12,16,3,3),"#ffd84a"],[R(18,16,3,3),"#ffd84a"],[R(13,23,7,2),"#2a1a10"]]),
+ "クラゲ":sprite([E(16,12,11,10),R(7,19,3,10),R(12,19,3,12),R(17,19,3,9),R(22,19,3,11)],"#7fc8f0",[[R(11,11,3,4),"#22263f"],[R(18,11,3,4),"#22263f"],[E(12,6,3,2),"#ffffffaa"]]),
+ "鬼":sprite([E(16,13,10,9),T(9,0,7,3),T(23,0,7,3),R(9,20,14,8),R(8,27,6,4),R(18,27,6,4),R(26,10,4,18)],"#d24b4b",[[R(11,11,3,3),"#ffd84a"],[R(18,11,3,3),"#ffd84a"],[R(12,17,8,2),"#2a1010"],[R(13,17,1,3),"#fff"],[R(18,17,1,3),"#fff"],[R(9,23,14,3),"#f5c65b"],[R(26,10,4,3),"#7d8799"]]),
+ "機械兵":sprite([R(9,5,14,11),R(7,17,18,10),R(2,18,4,9),R(26,18,4,9),R(9,27,5,4),R(18,27,5,4),R(15,0,2,5)],"#9aa7bd",[[R(11,9,10,3),"#101827"],[R(12,10,3,1),"#4ee6ff"],[R(17,10,3,1),"#4ee6ff"],[E(16,21,3,3),"#ff8a3d"],[R(15,0,2,2),"#ff5566"]]),
+ "怪鳥":sprite([E(16,18,7,9),E(16,9,6,6),T(5,7,14,6),T(27,7,14,6),T(16,0,5,3),R(12,26,2,5),R(18,26,2,5)],"#3f8fd1",[[R(13,8,2,2),"#ffd84a"],[R(17,8,2,2),"#ffd84a"],[T(16,11,4,3),"#f5a623"]])
+});
+const SPECIES_ART=["スライム","森のコウモリ","毒グモ","キノコ兵士","ドクロ剣士","氷の精","洞窟ゴーレム","ミミック","暗黒騎士","古代の守護者","遺跡の魔物","ゴースト","炎の精","子ドラゴン","死神","やみこたどん","オオカミ","大蛇","サソリ","目玉","樹人","クラゲ","鬼","機械兵","怪鳥"];
+const TINTS=["#9aa5b8","#7cb342","#e53935","#9c27b0","#ff6d00","#4fc3f7","#fdd835","#8d6e63","#80cbc4","#4527a0","#fff59d","#8e0000","#6a1b9a","#a1887f","#607d8b","#ffc107","#cfd8dc","#1e88e5","#d81b60","#00a86b","#b388ff","#ff1744","#37474f","#b0bec5","#5c6bc0","#ff9100","#c5cae9","#4a148c","#40c4ff","#ffd700",
+ "#558b2f","#64ffda","#90a4ae","#ff3d00","#81d4fa","#ce93d8","#d7a86e","#006978","#3d5afe","#212121"];
+// 絵の色を属性の色に染める（白目や黒い線はそのまま）
+function tint(svg,color){
+ const t=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));
+ return svg.replace(/fill="#([0-9a-fA-F]{6})/g,(all,hex)=>{
+  const c=[0,2,4].map(i=>parseInt(hex.slice(i,i+2),16)),light=(c[0]*3+c[1]*6+c[2])/10;
+  if(light>235||light<55)return all;
+  return 'fill="#'+c.map((v,i)=>Math.round(v*.3+t[i]*.7*Math.min(1.35,.35+light/190)).toString(16)).map(x=>(x.length<2?"0":"")+(x.length>2?"ff":x)).join("");
+ });
+}
+function artOf(name){
+ if(!arts[name]){const f=parseFoe(name);arts[name]=f?tint(arts[SPECIES_ART[f.s]],TINTS[f.p]):arts["スライム"]}
+ return arts[name];
+}
+/* 裏世界：10階ごとに文明が変わる */
+const CIVS=[
+ {name:"苔の地下街",boss:"苔王ガルド",art:"森の主",ground:"#2f4a2a"},{name:"水晶文明",boss:"水晶女帝",art:"石の王",ground:"#24506a"},
+ {name:"機械都市",boss:"機神オメガ",art:"石の王",ground:"#3b4250"},{name:"溶岩帝国",boss:"炎帝イグナ",art:"洞窟の竜",ground:"#5a2418"},
+ {name:"氷底王国",boss:"氷王フリズ",art:"魔王",ground:"#365a72"},{name:"菌糸の森",boss:"胞子の母",art:"森の主",ground:"#4a2f55"},
+ {name:"砂の古王朝",boss:"黄金のファラオ",art:"塔の番人",ground:"#6a5326"},{name:"深海遺構",boss:"深淵クラーケン",art:"洞窟の竜",ground:"#10304a"},
+ {name:"星喰いの神殿",boss:"星喰い",art:"魔王",ground:"#231b4d"},{name:"虚無の玉座",boss:"裏世界の神",art:"大魔王",ground:"#16121f"}
+];
+CIVS.forEach((c,i)=>arts[c.boss]=tint(arts[c.art],TINTS[30+i]));
+const civOf=floor=>Math.min(9,Math.floor((floor-1)/10));
+
 /* バトル */
 const monsters={
  forest:[{name:"スライム",hp:30,atk:7,exp:15,coin:20},{name:"森のコウモリ",hp:45,atk:9,exp:25,coin:30},{name:"毒グモ",hp:40,atk:10,exp:28,coin:30},{name:"キノコ兵士",hp:55,atk:12,exp:35,coin:40}],
@@ -1023,22 +1128,24 @@ const monsters={
 const bossStats={"森の主":{hp:160,atk:16,exp:150},"洞窟の竜":{hp:360,atk:26,exp:300},"石の王":{hp:450,atk:30,exp:500}};
 function towerStats(floor){
  return floor<=10?{hp:40+floor*28,atk:Math.round(10+floor*2.4),exp:30+floor*8}
-  :{hp:320+(floor-10)*35,atk:Math.round(34+(floor-10)*.8),exp:30+floor*8};
+  :{hp:320+(floor-10)*35,atk:Math.round(34+(floor-10)*1.4),exp:30+floor*8};
 }
 // 下の階は弱い敵、上に行くほど新しい敵が出る
 function towerFoes(floor){
- const list=["ゴースト","毒グモ","闇のスライム","ドクロ剣士","炎の精","氷の精","子ドラゴン","暗黒騎士","死神","やみこたどん"];
- const from=Math.min(list.length-4,Math.floor((floor-1)/3));
- return list.slice(from,from+4);
+ const p=Math.floor((floor-1)/10)%30;
+ return [0,1,2,3].map(k=>PREFIXES[p]+SPECIES[((floor-1)*4+k)%25]);
 }
+const underStats=f=>({hp:18000+f*200,atk:700+f*9,exp:3000+f*60});
+const underFoes=f=>[0,1,2,3].map(k=>PREFIXES[30+civOf(f)]+SPECIES[((f-1)*4+k)%25]);
+function underBoss(f){const s=underStats(f),last=f===UNDER_TOP;return {name:CIVS[civOf(f)].boss,hp:Math.round(s.hp*(last?4:2)),atk:Math.round(s.atk*(last?1.25:1.1)),exp:s.exp*5}}
 // 10階ごとに階段を守る敵がいる
 function towerBoss(floor){
  if(floor===DEMON_FLOOR)return {name:"魔王",hp:800,atk:34,exp:1000};
  const s=towerStats(floor),top=floor===TOWER_TOP;
  return {name:top?"大魔王":"塔の番人",hp:Math.round(s.hp*(top?4:1.5)),atk:Math.round(s.atk*(top?1.2:1)),exp:s.exp*5};
 }
-const ATK={"ひのきの棒":3,"鉄の剣":12,"鋼の剣":22,"英雄の剣":40,"伝説の剣":80},DEF={"かわのよろい":5,"鉄の鎧":15,"鋼の鎧":25,"英雄の鎧":45,"伝説の鎧":90};
-function getAttack(){return 10+(d.level-1)*2+(ATK[d.gear.weapon]||0)}
+const ATK={"炎の剣":30,"氷の剣":55,"神話の剣":160,"星砕きの剣":300,"ひのきの棒":3,"鉄の剣":12,"鋼の剣":22,"英雄の剣":40,"伝説の剣":80},DEF={"炎の鎧":35,"氷の鎧":65,"神話の鎧":180,"星守の鎧":340,"かわのよろい":5,"鉄の鎧":15,"鋼の鎧":25,"英雄の鎧":45,"伝説の鎧":90};
+function getAttack(){return 10+(d.level-1)*2+Math.max(0,d.level-30)*3+(ATK[d.gear.weapon]||0)}
 function getDefense(){return DEF[d.gear.armor]||0}
 function pop(id,text){
  const n=document.createElement("b");n.className="damage";n.textContent=text;
@@ -1047,16 +1154,20 @@ function pop(id,text){
 function anim(id,cls){const el=$(id);el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls)}
 function say(text){$("battleText").textContent=text}
 function beginBattle(area,name){
- if(area==="tower")return startFight({name,...towerStats(field.floor)},area);
+ if(area==="tower"){const s=towerStats(field.floor);return startFight({name,...s,hp:Math.round(s.hp*(1+Math.random()*.3))},area)}
+ if(area==="under")return startFight({name,...underStats(field.floor)},area);
  const list=monsters[area],m=list.find(x=>x.name===name)||list[Math.floor(Math.random()*list.length)];
  const k=1+.1*((field&&field.id===area?field.floor:1)-1);
  startFight({...m,hp:Math.round(m.hp*k),atk:Math.round(m.atk*k)},area);
 }
 function startFight(m,area,floor){
  if(enemy)return;
+ // 地上の敵は全体に強め（裏世界はもとから強い）
+ if(area!=="under")m={...m,hp:Math.round(m.hp*1.3),atk:Math.round(m.atk*1.4)};
  enemy={...m,maxHp:m.hp,area,floor,over:false};held=null;
  $("playerArt").innerHTML=characterSVG(d.character);
- $("enemyArt").innerHTML=svgBox(arts[m.name]);
+ $("enemyArt").innerHTML=svgBox(artOf(m.name));
+ $("petArt").innerHTML=d.pet?petSVG(d.pet):"";
  $("enemyArt").style.visibility="visible";
  $("battle").classList.remove("hidden");
  $("battleCommands").classList.remove("hidden");
@@ -1082,13 +1193,18 @@ function endBattle(){
 function closeBattle(){
  $("battle").classList.add("hidden");enemy=null;drawBosses();drawGoal();
  // 塔の番人を倒したら次の階へ
- if(field&&field.id==="tower"&&storyOf(d).floor>=field.floor&&field.floor<TOWER_TOP){loadFloor("tower",field.floor+1);$("mapMsg").textContent=field.floor+"階に進んだ！"}
+ if(field&&isDeep(field.id)&&reached(field.id)>=field.floor&&field.floor<areas[field.id].floors){loadFloor(field.id,field.floor+1);$("mapMsg").textContent=field.floor+"階に進んだ！"}
  if($("tower").classList.contains("active"))drawTower();
 }
 function hitEnemy(damage,label){
  enemy.hp=Math.max(0,enemy.hp-damage);
  anim("playerArt","lungeR");anim("enemyArt","hit");pop("enemyArt",damage);
- const text=label+" "+damage+"ダメージ！";
+ let text=label+" "+damage+"ダメージ！";
+ const pet=petNow();
+ if(pet&&pet.type==="atk"&&enemy.hp>0){
+  const bite=Math.max(1,Math.round(getAttack()*pet.v));
+  enemy.hp=Math.max(0,enemy.hp-bite);anim("petArt","lungeR");text+="\n"+d.pet+"の追い打ち！ "+bite+"ダメージ！";
+ }
  if(enemy.hp<=0)return winBattle(text);
  enemyTurn(text);
 }
@@ -1096,13 +1212,18 @@ function attack(){if(!enemy||enemy.over||enemy.wait)return;hitEnemy(getAttack()+
 function magic(){
  if(!enemy||enemy.over||enemy.wait)return;
  if(d.mp<5)return say("MPが足りません。");
- d.mp-=5;hitEnemy(25+d.level*4,"魔法攻撃！");
+ d.mp-=5;hitEnemy(Math.max(25+d.level*4,Math.round(getAttack()*1.6)),"魔法攻撃！");
 }
 function enemyTurn(before){
- const damage=Math.max(1,enemy.atk-Math.floor(getDefense()/2));
+ // 防御が高くても、敵の攻撃力の3割は必ず受ける
+ const pet=petNow();
+ let damage=Math.max(Math.ceil(enemy.atk*.3),enemy.atk-Math.floor(getDefense()/2));
+ if(pet&&pet.type==="guard")damage=Math.ceil(damage*(1-pet.v));
  d.hp=Math.max(0,d.hp-damage);
  anim("playerArt","hit");pop("playerArt",damage);
- const text=before+"\n敵の攻撃！ "+damage+"ダメージ！";
+ let text=before+"\n敵の攻撃！ "+damage+"ダメージ！";
+ if(d.hp>0&&pet&&pet.type==="heal"&&d.hp<d.maxHp){const n=Math.max(1,Math.round(d.maxHp*pet.v));d.hp=Math.min(d.maxHp,d.hp+n);text+="\n"+d.pet+"がHPを"+n+"回復！"}
+ if(d.hp>0&&pet&&pet.type==="mp")d.mp=Math.min(d.maxMp,d.mp+Math.round(pet.v));
  if(d.hp<=0){
   const lost=Math.min(10,d.coin);money("battleLose");
   say(text+"\n敗北… "+lost+" COINを失った。こたどんが介抱して全回復した。");
@@ -1138,17 +1259,19 @@ async function winBattle(text){
  progressQuest("kill",1);
  if(m.name==="スライム")progressQuest("slime",1);
  if(m.area==="forest")progressQuest("forest",1);
- const before=d.level;addExp(m.exp);
+ const pet=petNow(),exp=Math.round(m.exp*(pet&&pet.type==="exp"?1+pet.v:1));
+ const before=d.level;addExp(exp);
  $("enemyArt").classList.add("defeat");
  $("battleCommands").classList.add("hidden");$("battleItemList").classList.add("hidden");drawBattle();
  say(text+"\n"+m.name+"を倒した！");
- const r=await (m.floor?money("towerWin",{floor:m.floor}):money("battleWin",{monster:m.name}));
+ const r=await (m.floor?money(m.area==="under"?"underWin":"towerWin",{floor:m.floor}):money("battleWin",{monster:m.name}));
  if(enemy!==m)return;
  const got=!r?"COINは受け取れませんでした。":r.coin?r.coin+" COIN獲得！":"今日のCOIN獲得上限に達しています。";
- say(text+"\n"+m.name+"を倒した！\n"+m.exp+" EXP / "+got+(r&&r.drop?"\n回復薬を入手！":"")+(r&&r.treasure?"\n「"+r.treasure+"」を手に入れた！":"")+(d.level>before?"\nレベルアップ！ Lv."+d.level:""));
+ say(text+"\n"+m.name+"を倒した！\n"+exp+" EXP / "+got+(r&&r.drop?"\n回復薬を入手！":"")+(r&&r.treasure?"\n「"+r.treasure+"」を手に入れた！":"")+(d.level>before?"\nレベルアップ！ Lv."+d.level:""));
  if(r)$("homeRecord").textContent="最後の討伐："+m.name+" / "+r.coin+" COIN獲得";
  endBattle();checkAchievements();
- if(r&&r.cleared)showEnding();
+ if(r&&r.underCleared)showCard("裏世界制覇！",svgBox(kotaArt()),"裏世界の神を倒した！ ボーナス "+UNDER_BONUS+" COIN。称号「裏世界の覇者」が付けられます。");
+ else if(r&&r.cleared)showEnding();
  else if(r&&r.treasure)showAreaClear(r.treasure);
 }
 function addExp(amount){
@@ -1170,7 +1293,7 @@ function drawGoal(){
  if(!field)return;
  const dx=field.goal.x-field.p.x,dy=field.goal.y-field.p.y;
  const way=(dx>0?"右":dx<0?"左":"")+(dy>0?"下":dy<0?"上":"");
- if(field.id==="tower"){$("goalText").textContent="目標："+(way?way+"にある":"")+"階段をめざせ！"+(isTowerBossFloor(field.floor)?"（番人がいる）":"");return}
+ if(isDeep(field.id)){$("goalText").textContent="目標："+(way?way+"にある":"")+"階段をめざせ！"+(isTowerBossFloor(field.floor)?"（番人がいる）":"");return}
  const g=goalState(field.id);
  if(field.floor<areas[field.id].floors){$("goalText").textContent="目標："+(way?way+"にある":"")+"階段をめざせ！";return}
  $("goalText").textContent=g.state==="clear"?"エリアクリア！「"+g.boss.treasure+"」を入手済み"
@@ -1180,6 +1303,7 @@ function drawGoal(){
 }
 const W=22,H=18,VIEW=11,TS=16;
 const areas={
+ under:{name:"裏世界",floors:100,ground:"#2f4a2a",dot:"#ffffff14",wall:"pillar",gather:""},
  tower:{name:"魔王の塔",floors:10000,ground:"#3a3555",dot:"#474068",wall:"pillar",gather:""},
  forest:{name:"はじまりの森",floors:2,ground:"#4f8a4c",dot:"#5c9c57",wall:"tree",gather:"森の薬草",chest:{coin:80}},
  cave:{name:"岩山の洞窟",floors:3,ground:"#5a5058",dot:"#6a5f68",wall:"rock",gather:"鉄鉱石",chest:{item:"魔力の水"}},
@@ -1218,7 +1342,9 @@ function buildMap(id,floor){
  return {id,floor,wall,objects,foes,start,goal};
 }
 // 塔の迷路（通路は1マス。ところどころ壁をこわして、回り道できるようにする）
-function buildMaze(floor){
+const isDeep=id=>id==="tower"||id==="under";
+const reached=id=>storyOf(d)[id==="under"?"under":"floor"];
+function buildMaze(floor,id="tower"){
  const wall=[...Array(H)].map(()=>Array(W).fill(true)),stack=[[1,1]];wall[1][1]=false;
  const inside=(x,y)=>x>0&&y>0&&x<W-2&&y<H-1;
  while(stack.length){
@@ -1240,29 +1366,30 @@ function buildMaze(floor){
  // cells はスタートから近い順。階段は遠いほうから選ぶ
  const goal=cells.splice(cells.length-1-Math.floor(Math.random()*12),1)[0];
  const far=cells.slice(25),take=()=>far.splice(Math.floor(Math.random()*far.length),1)[0];
- const objects=[{type:"spring",id:"tower-spring",...take()}],names=towerFoes(floor),foes=[];
+ const objects=[{type:"spring",id:"tower-spring",...take()}],names=id==="under"?underFoes(floor):towerFoes(floor),foes=[];
  for(let i=0;i<Math.min(8,3+Math.ceil(floor/5));i++){const c=take();foes.push({...c,home:c,name:names[i%names.length],back:0})}
- return {id:"tower",floor,wall,objects,foes,start,goal};
+ return {id,floor,wall,objects,foes,start,goal};
 }
 const floorOf=id=>Math.min(areas[id].floors,Math.max(1,(d.floors||{})[id]||1));
 function loadFloor(id,floor){
- field=id==="tower"?buildMaze(floor):buildMap(id,floor);
- if(id==="tower")fullHeal();
+ if(id==="under")areas.under.ground=CIVS[civOf(floor)].ground;
+ field=isDeep(id)?buildMaze(floor,id):buildMap(id,floor);
+ if(isDeep(id))fullHeal();
  field.p={...field.start};
  field.k=field.wall[field.p.y][field.p.x-1]?{...field.p}:{x:field.p.x-1,y:field.p.y};
- $("areaName").textContent=areas[id].name+" "+floor+(id==="tower"?"階":"/"+areas[id].floors+"階");
- $("leaveButton").textContent=id==="tower"?"塔の入口へ":"エリア選択へ";
+ $("areaName").textContent=id==="under"?"地下"+floor+"階 "+CIVS[civOf(floor)].name:areas[id].name+" "+floor+(id==="tower"?"階":"/"+areas[id].floors+"階");
+ $("leaveButton").textContent=isDeep(id)?"塔の入口へ":"エリア選択へ";
  drawGoal();
 }
 function enterArea(id){
  // クリアしたエリアは1階から、途中なら到達した階から
- loadFloor(id,id==="tower"?Math.min(TOWER_TOP,storyOf(d).floor+1):goalState(id).state==="clear"?1:floorOf(id));
+ loadFloor(id,isDeep(id)?Math.min(areas[id].floors,reached(id)+1):goalState(id).state==="clear"?1:floorOf(id));
  $("areaPanel").classList.add("hidden");$("mapPanel").classList.remove("hidden");
  $("mapMsg").textContent="こたどん「気をつけて進もうね！」";
  document.body.classList.add("exploring");window.scrollTo(0,0);
  if(!looping){looping=true;requestAnimationFrame(loop)}
 }
-function leaveArea(){const tower=field&&field.id==="tower";field=null;held=null;document.body.classList.remove("exploring");$("mapPanel").classList.add("hidden");$("areaPanel").classList.remove("hidden");if(tower)show("tower")}
+function leaveArea(){const tower=field&&isDeep(field.id);field=null;held=null;document.body.classList.remove("exploring");$("mapPanel").classList.add("hidden");$("areaPanel").classList.remove("hidden");if(tower)show("tower")}
 function used(o){
  if(o.type==="chest"||o.type==="hidden")return (d.opened||[]).includes(o.id);
  return (d.daily||{})[o.id]===today();
@@ -1275,7 +1402,7 @@ function move(dir){
  field.k={...field.p};field.p={x,y};
  const msg=t=>$("mapMsg").textContent=t;
  drawGoal();
- if(x===field.goal.x&&y===field.goal.y&&field.id==="tower"){held=null;return takeStairs()}
+ if(x===field.goal.x&&y===field.goal.y&&isDeep(field.id)){held=null;return takeStairs()}
  if(x===field.goal.x&&y===field.goal.y&&field.floor<areas[field.id].floors){
   const floor=field.floor+1;held=null;
   d.floors={...(d.floors||{}),[field.id]:floor};save();
@@ -1302,13 +1429,14 @@ function move(dir){
 }
 async function takeStairs(){
  const here=field,floor=here.floor;
- if(isTowerBossFloor(floor)&&storyOf(d).floor<floor){fullHeal();return startFight(towerBoss(floor),"tower",floor)}
- if(here.busy||floor>=TOWER_TOP)return;
+ const id=here.id;
+ if(isTowerBossFloor(floor)&&reached(id)<floor){fullHeal();return startFight(id==="under"?underBoss(floor):towerBoss(floor),id,floor)}
+ if(here.busy||floor>=areas[id].floors)return;
  here.busy=true;
- const r=storyOf(d).floor>=floor?{coin:0}:await money("towerWin",{floor});
+ const r=reached(id)>=floor?{coin:0}:await money(id==="under"?"underWin":"towerWin",{floor});
  here.busy=false;
  if(!r||field!==here)return;
- loadFloor("tower",floor+1);
+ loadFloor(id,floor+1);
  $("mapMsg").textContent=(floor+1)+"階に進んだ！"+(r.coin?" "+r.coin+" COIN獲得！":"");
  checkAchievements();
 }
@@ -1391,10 +1519,10 @@ function loop(time){
   else{r("#7a4a9a",4,7,8,8);r("#e8b98b",5,3,6,5);r("#c29a4a",3,2,10,2)}
  });
  {
-  const tower=field.id==="tower",g=tower?{}:goalState(field.id),[px,py]=at(field.goal),r=(col,a,b,w,h)=>tile(c,px,py,col,a,b,w,h);
+  const tower=isDeep(field.id),g=tower?{}:goalState(field.id),[px,py]=at(field.goal),r=(col,a,b,w,h)=>tile(c,px,py,col,a,b,w,h);
   r("#c9d4e8",0,11,16,5);r("#7d8799",2,13,12,2);
   if(tower||field.floor<areas[field.id].floors){r("#2c2630",1,1,14,14);for(let i=0;i<4;i++)r("#d5cba9",3+i*2,11-i*3,11-i*2,2)}
-  else if(g.state==="boss")c.drawImage(image(g.boss.name,arts[g.boss.name]),px-4,py-9+Math.floor(time/500)%2,24,24);
+  else if(g.state==="boss")c.drawImage(image(g.boss.name,artOf(g.boss.name)),px-4,py-9+Math.floor(time/500)%2,24,24);
   else if(g.state==="clear"){r("#5b3b24",7,1,2,11);r("#e5484d",9,1,6,5)}
   else{r("#56616f",4,3,8,8);r("#f5c65b",7,5,2,4)}
  }
@@ -1402,7 +1530,7 @@ function loop(time){
   if(f.back>Date.now()){f.rx=undefined;return}
   f.rx=f.rx===undefined?f.x:f.rx+(f.x-f.rx)*.25;f.ry=f.ry===undefined?f.y:f.ry+(f.y-f.ry)*.25;
   const [px,py]=at({x:f.rx,y:f.ry});
-  c.drawImage(image(f.name,arts[f.name]),px,py+(Math.floor(time/500)%2),16,16);
+  c.drawImage(image(f.name,artOf(f.name)),px,py+(Math.floor(time/500)%2),16,16);
  });
  if(field.k.x!==field.p.x||field.k.y!==field.p.y){const [px,py]=at(field.k);c.drawImage(image("kota"+(d.gear.kota||""),kotaArt()),px,py-2+Math.round(Math.sin(time/250)*2),16,16)}
  const [px,py]=at(field.p);drawHero(c,px,py,(field.p.x+field.p.y)%2);
@@ -1432,17 +1560,68 @@ function setupControls(){
 }
 
 /* ショップ */
-const shopItems=[{"name":"回復薬","price":20,"type":"item","desc":"HPを30回復"},{"name":"上回復薬","price":80,"type":"item","desc":"HPを150回復"},{"name":"全回復薬","price":250,"type":"item","desc":"HPを全回復"},{"name":"魔力の水","price":60,"type":"item","desc":"MPを20回復"},{"name":"上魔力の水","price":200,"type":"item","desc":"MPを80回復"},{"name":"ひのきの棒","price":50,"type":"weapon","desc":"攻撃力 +3"},{"name":"鉄の剣","price":250,"type":"weapon","desc":"攻撃力 +12"},{"name":"鋼の剣","price":800,"type":"weapon","desc":"攻撃力 +22"},{"name":"英雄の剣","price":3000,"type":"weapon","desc":"攻撃力 +40"},{"name":"伝説の剣","price":12000,"type":"weapon","desc":"攻撃力 +80"},{"name":"かわのよろい","price":80,"type":"armor","desc":"防御力 +5"},{"name":"鉄の鎧","price":350,"type":"armor","desc":"防御力 +15"},{"name":"鋼の鎧","price":900,"type":"armor","desc":"防御力 +25"},{"name":"英雄の鎧","price":3500,"type":"armor","desc":"防御力 +45"},{"name":"伝説の鎧","price":13000,"type":"armor","desc":"防御力 +90"},{"name":"こたどんリボン","price":500,"type":"kota","desc":"こたどんの着せ替え"},{"name":"こたどん帽子","price":800,"type":"kota","desc":"こたどんの着せ替え"},{"name":"こたどんマフラー","price":1500,"type":"kota","desc":"こたどんの着せ替え"},{"name":"こたどん王冠","price":5000,"type":"kota","desc":"こたどんの着せ替え"}];
+const shopItems=[{"name":"回復薬","price":20,"type":"item","desc":"HPを30回復"},{"name":"上回復薬","price":80,"type":"item","desc":"HPを150回復"},{"name":"全回復薬","price":250,"type":"item","desc":"HPを全回復"},{"name":"魔力の水","price":60,"type":"item","desc":"MPを20回復"},{"name":"上魔力の水","price":200,"type":"item","desc":"MPを80回復"},{"name":"ひのきの棒","price":50,"type":"weapon","desc":"攻撃力 +3"},{"name":"鉄の剣","price":250,"type":"weapon","desc":"攻撃力 +12"},{"name":"鋼の剣","price":800,"type":"weapon","desc":"攻撃力 +22"},{"name":"英雄の剣","price":3000,"type":"weapon","desc":"攻撃力 +40"},{"name":"伝説の剣","price":12000,"type":"weapon","desc":"攻撃力 +80"},{"name":"かわのよろい","price":80,"type":"armor","desc":"防御力 +5"},{"name":"鉄の鎧","price":350,"type":"armor","desc":"防御力 +15"},{"name":"鋼の鎧","price":900,"type":"armor","desc":"防御力 +25"},{"name":"英雄の鎧","price":3500,"type":"armor","desc":"防御力 +45"},{"name":"伝説の鎧","price":13000,"type":"armor","desc":"防御力 +90"},{"name":"こたどんリボン","price":500,"type":"kota","desc":"こたどんの着せ替え"},{"name":"こたどん帽子","price":800,"type":"kota","desc":"こたどんの着せ替え"},{"name":"こたどんマフラー","price":1500,"type":"kota","desc":"こたどんの着せ替え"},{"name":"こたどん王冠","price":5000,"type":"kota","desc":"こたどんの着せ替え"},{"name":"超回復薬","price":600,"type":"item","desc":"HPを500回復"},{"name":"神の雫","price":1500,"type":"item","desc":"HPとMPを全回復"},{"name":"炎の剣","price":1800,"type":"weapon","desc":"攻撃力 +30"},{"name":"氷の剣","price":6000,"type":"weapon","desc":"攻撃力 +55"},{"name":"神話の剣","price":40000,"type":"weapon","desc":"攻撃力 +160"},{"name":"星砕きの剣","price":120000,"type":"weapon","desc":"攻撃力 +300"},{"name":"炎の鎧","price":2000,"type":"armor","desc":"防御力 +35"},{"name":"氷の鎧","price":7000,"type":"armor","desc":"防御力 +65"},{"name":"神話の鎧","price":45000,"type":"armor","desc":"防御力 +180"},{"name":"星守の鎧","price":130000,"type":"armor","desc":"防御力 +340"},{"name":"こたどん天使","price":2500,"type":"kota","desc":"輪っかと羽"},{"name":"こたどん悪魔","price":2500,"type":"kota","desc":"角としっぽ"},{"name":"こたどん海賊帽","price":3000,"type":"kota","desc":"海の冒険者"}];
 const KINDS=[["item","薬"],["weapon","武器"],["armor","防具"],["kota","こたどん着せ替え"]];
 function itemIcon(item){
  if(item.type==="kota")return kotaArt(item.name);
- if(item.type==="item"){const c=item.name.includes("魔力")?"#56a8f5":"#e5586a";return sprite([E(16,21,9,9),R(13,7,6,8)],c,[[R(12,4,8,4),"#c29a4a"],[R(11,17,3,5),"#ffffffaa"]])}
- const c=item.name.startsWith("伝説")?"#f5c65b":item.name.startsWith("英雄")?"#56e0d0":item.name.startsWith("鋼")?"#c9d4e8":item.name.startsWith("鉄")?"#8d99ae":"#a5672c";
+ if(item.type==="item"){const c=item.name.includes("魔力")?"#56a8f5":item.name==="神の雫"?"#f5c65b":"#e5586a";return sprite([E(16,21,9,9),R(13,7,6,8)],c,[[R(12,4,8,4),"#c29a4a"],[R(11,17,3,5),"#ffffffaa"]])}
+ const c=item.name.startsWith("星")?"#b388ff":item.name.startsWith("神話")?"#fff3b0":item.name.startsWith("炎")?"#ff6d3d":item.name.startsWith("氷")?"#7fd8ff":item.name.startsWith("伝説")?"#f5c65b":item.name.startsWith("英雄")?"#56e0d0":item.name.startsWith("鋼")?"#c9d4e8":item.name.startsWith("鉄")?"#8d99ae":"#a5672c";
  return item.type==="weapon"?sprite([R(14,3,4,20),T(16,0,5,2),R(9,21,14,3),R(14,23,4,7)],c,[[R(15,4,1,16),"#ffffffaa"]])
   :sprite([R(9,6,14,20),R(4,7,6,8),R(22,7,6,8),E(16,25,7,5)],c,[[R(13,6,6,4),"#101827"],[R(15,12,2,13),"#ffffff66"]]);
 }
+/* ペット */
+const petBase=(shape,color,extra)=>sprite(shape,color,[[R(11,15,3,4),"#22263f"],[R(18,15,3,4),"#22263f"],[R(11,15,2,2),"#fff"],[R(18,15,2,2),"#fff"],[R(9,20,3,1),"#f7a8b8"],[R(20,20,3,1),"#f7a8b8"],...extra]);
+const PET_ART={
+ "ころころスライム":()=>petBase([E(16,20,11,9),T(16,8,8,6)],"#6fd0ee",[[R(10,13,3,2),"#ffffff"]]),
+ "ちびコウモリ":()=>petBase([E(16,18,8,8),T(10,6,8,3),T(22,6,8,3),E(5,16,5,4),E(27,16,5,4)],"#9a78b8",[[R(14,23,1,2),"#fff"],[R(17,23,1,2),"#fff"]]),
+ "ぴよ丸":()=>petBase([E(16,18,10,10),T(16,3,6,2)],"#ffe25a",[[T(16,19,4,3),"#f5922f"]]),
+ "子ぎつね":()=>petBase([E(16,19,10,9),T(8,3,11,5),T(24,3,11,5),E(27,26,4,4)],"#f2913d",[[E(16,23,6,4),"#fff4e0"],[R(15,20,2,2),"#22263f"]]),
+ "まるがめ":()=>petBase([E(16,17,9,8),E(16,23,13,7),R(5,27,5,3),R(22,27,5,3)],"#7cc46a",[[E(16,26,10,4),"#4f8a3a"],[R(14,25,4,2),"#d8e8a0"]]),
+ "ようせい":()=>petBase([E(16,18,8,9),E(5,13,5,7),E(27,13,5,7)],"#ffc4dd",[[R(10,8,12,3),"#8fe0a0"],[R(15,5,2,3),"#ffd84a"]]),
+ "ちびドラゴン":()=>petBase([E(16,18,10,10),T(9,3,9,3),T(23,3,9,3),E(4,21,4,5),E(28,21,4,5)],"#e5584a",[[E(16,25,5,3),"#ffd9a0"]]),
+ "氷ペンギン":()=>petBase([E(16,18,10,12),R(10,28,4,3),R(18,28,4,3)],"#3f6fc4",[[E(16,23,7,6),"#f5f7fb"],[T(16,19,3,3),"#f5b83d"],[T(16,1,6,4),"#bfeaff"]]),
+ "月ねこ":()=>petBase([E(16,18,11,9),T(8,4,10,5),T(24,4,10,5),R(25,22,5,3),R(28,14,3,9)],"#5d4f9e",[[E(16,10,2.500,2.500),"#ffe27a"],[R(15,20,2,1),"#f7a8b8"]]),
+ "不死鳥のヒナ":()=>petBase([E(16,19,9,9),T(16,1,12,4),T(9,6,8,3),T(23,6,8,3),E(4,18,4,6),E(28,18,4,6)],"#ff7a2f",[[T(16,19,4,3),"#ffd84a"],[E(16,5,2,3),"#ffd84a"]]),
+ "黄金ドラゴン":()=>petBase([E(16,18,10,10),T(9,1,11,3),T(23,1,11,3),E(4,15,5,7),E(28,15,5,7),E(26,28,5,3)],"#ffcb3d",[[E(16,25,5,3),"#fff0b0"],[E(16,8,2,2),"#e5484d"]]),
+ "星くじら":()=>petBase([E(16,19,13,10),T(16,2,8,7),T(29,8,8,3)],"#35509e",[[E(16,26,9,3),"#cfe0f5"],[R(7,12,2,2),"#ffe27a"],[R(22,11,2,2),"#ffe27a"],[R(15,10,2,2),"#ffe27a"]])
+};
+const petSVG=name=>PET_ART[name]?svgBox(PET_ART[name]()):"";
+function petPower(name,lv){const p=PETS[name];return {...p,v:p.v*(1+.1*(lv-1))}}
+function petNow(){const lv=(d.pets||{})[d.pet];return PETS[d.pet]&&lv?petPower(d.pet,lv):null}
+function petDesc(p){
+ const n=Math.round(p.v*100);
+ return p.type==="atk"?"攻撃のあと追い打ち（攻撃力の"+n+"%）":p.type==="heal"?"毎ターンHPを"+n+"%回復":p.type==="guard"?"受けるダメージを"+n+"%へらす":p.type==="exp"?"もらえるEXPが"+n+"%ふえる":"毎ターンMPを"+Math.round(p.v)+"回復";
+}
+const RANK_COLOR={N:"#aab4c8",R:"#6fb8ff",SR:"#d08bff",SSR:"#ffd84a"};
+const rates=list=>list.map(([r,w])=>r+" "+w+"%").join("　");
+function showCard(title,art,text){
+ $("ending").querySelector(".inner").innerHTML=`<h2 class="gold">${title}</h2><div class="gachaArt">${art}</div><p>${text}</p><button class="primary" style="width:100%" onclick="$('ending').classList.add('hidden')">とじる</button>`;
+ $("ending").classList.remove("hidden");
+}
+let gachaBusy=false;
+async function gacha(kind){
+ if(gachaBusy)return;gachaBusy=true;
+ try{
+  const r=await money(kind==="pet"?"petGacha":"itemGacha");if(!r)return;
+  const art=kind==="pet"?petSVG(r.name):svgBox(itemIcon(shopItems.find(x=>x.name===r.name)));
+  showCard(`<span style="color:${RANK_COLOR[r.rank]}">${r.rank}</span> ${r.name}`,art,
+   kind!=="pet"?"持ち物に入りました！":r.refund?"最大レベルなので "+r.refund+" COIN戻りました。":(r.level>1?"レベルアップ！ Lv."+r.level:"新しい仲間！")+"<br>"+petDesc(petPower(r.name,r.level)));
+  drawShop();drawPet();
+ }finally{gachaBusy=false}
+}
+async function setPet(i){
+ if(!await money("petSet",{name:Object.keys(PETS)[i]}))return;
+ drawShop();drawPet();toast(d.pet+"を連れていきます。");
+}
+function drawPet(){$("homePet").innerHTML=d.pet?petSVG(d.pet):""}
+function gachaHTML(){
+ const mine=Object.keys(PETS).map((n,i)=>{const lv=(d.pets||{})[n];return !lv?"":`<div class="card row"><div class="shopIcon">${petSVG(n)}</div><div><b style="color:${RANK_COLOR[PETS[n].rank]}">${PETS[n].rank} ${n}</b> Lv.${lv}<div class="muted">${petDesc(petPower(n,lv))}</div></div><button onclick="setPet(${i})" style="flex:0 0 auto" ${d.pet===n?"disabled":""}>${d.pet===n?"同行中":"連れる"}</button></div>`}).join("");
+ return `<div class="card"><h3>ペットガチャ</h3><p class="muted">${rates(PET_RATES)}<br>同じ子が出るとレベルアップ（最大${PET_MAX}）</p><button class="primary" style="width:100%" onclick="gacha('pet')">${GACHA_PRICE} COINで回す</button></div>
+ <div class="card"><h3>アイテムガチャ</h3><p class="muted">${rates(ITEM_RATES)}<br>ショップの薬・装備・着せ替えのどれかが出ます</p><button class="primary" style="width:100%" onclick="gacha('item')">${GACHA_PRICE} COINで回す</button></div>
+ <h3>ペット（${Object.keys(d.pets||{}).length} / ${Object.keys(PETS).length}）</h3>${mine||'<p class="muted">まだいません。ペットガチャで仲間にしよう！</p>'}`;
+}
 function drawShop(){
- $("shopList").innerHTML=KINDS.map(([kind,label])=>"<h3>"+label+"</h3>"+shopItems.map((item,i)=>item.type!==kind?"":`<div class="card row"><div class="shopIcon">${svgBox(itemIcon(item))}</div><div><b>${item.name}</b><div class="muted">${item.desc}</div><span class="gold">${item.price} COIN</span></div><button onclick="buy(${i})" style="flex:0 0 auto">購入</button></div>`).join("")).join("")
+ $("shopList").innerHTML=gachaHTML()+KINDS.map(([kind,label])=>"<h3>"+label+"</h3>"+shopItems.map((item,i)=>item.type!==kind?"":`<div class="card row"><div class="shopIcon">${svgBox(itemIcon(item))}</div><div><b>${item.name}</b><div class="muted">${item.desc}</div><span class="gold">${item.price} COIN</span></div><button onclick="buy(${i})" style="flex:0 0 auto">購入</button></div>`).join("")).join("")
   +(d.gear.kota?`<button style="width:100%" onclick="unequipKota()">こたどんの着せ替えを外す（${d.gear.kota}）</button>`:"");
 }
 async function unequipKota(){if(!await money("unequip",{}))return;drawShop();drawKota();toast("着せ替えを外しました。")}
@@ -1522,8 +1701,10 @@ function changeCharacter(id){
  d.character=id;save();updatePlayerDisplay();drawCharacter();toast(characterTypes[id].name+"に変更しました！");
 }
 function drawBestiary(){
- const all=Object.values(monsters).flat();
- $("bestiaryList").innerHTML=all.map(m=>{const count=d.kills[m.name]||0;return `<div class="card row"><div><b>${count?m.name:"？？？"}</b><div class="muted">${count?"討伐済み":"未発見"}</div></div><b>${count}体</b></div>`}).join("");
+ const all=Object.values(monsters).flat().map(m=>m.name),found=Object.keys(d.kills).filter(n=>parseFoe(n)&&d.kills[n]);
+ const total=found.length,row=(n,count)=>`<div class="card row"><div class="shopIcon">${count?svgBox(artOf(n)):""}</div><div><b>${count?n:"？？？"}</b><div class="muted">${count?"討伐済み":"未発見"}</div></div><b style="flex:0 0 auto">${count}体</b></div>`;
+ $("bestiaryList").innerHTML=`<p>塔と裏世界の敵：<b class="gold">${total}</b> / ${PREFIXES.length*SPECIES.length} 種類</p>`
+  +all.filter(n=>!parseFoe(n)).map(n=>row(n,d.kills[n]||0)).join("")+found.slice(-100).reverse().map(n=>row(n,d.kills[n])).join("");
 }
 function drawProfile(){
  $("profileName").textContent=d.name;$("profileLevel").textContent="LEVEL "+d.level;
@@ -1620,9 +1801,12 @@ function drawTower(){
   <button class="primary" style="width:100%" onclick="climb()">${next}階の迷路に入る</button>
   ${s.cleared?`<button style="width:100%;margin-top:8px" onclick="demonRematch()">魔王と再戦する</button>`:""}
   <button style="width:100%;margin-top:8px" onclick="go('shop')">ショップ</button>
-  <p class="muted">${DEMON_FLOOR}階に魔王がいます。10階ごとに階段を守る番人がいます。階を上がるとHPとMPは全回復します。</p>`;
+  <p class="muted">${DEMON_FLOOR}階に魔王がいます。10階ごとに階段を守る番人がいます。階を上がるとHPとMPは全回復します。</p>
+  <div class="card"><h3>裏世界（地下${UNDER_TOP}階）</h3>${s.floor<UNDER_OPEN?`<p class="muted">地上の塔を${UNDER_OPEN}階まで登ると開きます。（あと${UNDER_OPEN-s.floor}階）</p>`
+   :`<p>到達：地下<b class="gold">${s.under}</b>階</p><p class="muted">地上とは別の世界。10階ごとに新しい文明とボスが現れます。</p><button class="primary" style="width:100%" onclick="climbUnder()">地下${Math.min(UNDER_TOP,s.under+1)}階へ潜る</button>`}</div>`;
 }
 function climb(){show("adventure");enterArea("tower")}
+function climbUnder(){show("adventure");enterArea("under")}
 function demonRematch(){fullHeal();startFight(towerBoss(DEMON_FLOOR),"tower",DEMON_FLOOR)}
 function fullHeal(){d.hp=d.maxHp;d.mp=d.maxMp;save()}
 function showEnding(){
