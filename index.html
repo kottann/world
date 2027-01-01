@@ -115,6 +115,11 @@ body.exploring header,body.exploring footer{display:none}
 #smith.forging .shopIcon{animation:shake .18s infinite}#smith.winGlow{animation:glow .5s 3}#smith.loseShake{animation:shake .25s 2}
 .gachaArt.evolving{animation:shake .15s infinite;filter:brightness(2.5) drop-shadow(0 0 18px #fff)}
 svg.evolved{filter:drop-shadow(0 0 3px #ffd84a)}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px}.tabs button{padding:8px 2px}.tabs button.on{background:#795b28;border-color:var(--gold)}
+.burst{position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px;border-radius:50%;background:var(--c);box-shadow:0 0 24px 12px var(--c);animation:boom .6s ease-out forwards;pointer-events:none;z-index:2}
+.skillOrb{width:110px;height:110px;margin:20px auto;border-radius:50%;background:radial-gradient(#fff,var(--c) 55%,transparent 72%);animation:appear .6s,bob 1.8s .6s infinite}
+#battle.quake{animation:shake .15s 4}
+@keyframes boom{to{transform:scale(5);opacity:0}}
 @keyframes deal{from{opacity:0;transform:translate(60px,-60px) rotate(20deg)}}
 @keyframes flip{from{transform:scaleX(0)}}
 @keyframes shake{25%{transform:translateX(-4px) rotate(-4deg)}75%{transform:translateX(4px) rotate(4deg)}}
@@ -355,7 +360,7 @@ button{transition:transform .08s,filter .15s}button:active{transform:scale(.94);
  </div>
  <div class="grid" id="battleCommands">
   <button onclick="attack()">攻撃</button><button onclick="magic()">魔法（MP5）</button>
-  <button onclick="battleItems()">アイテム</button><button class="danger" onclick="escapeBattle()">逃げる</button>
+  <button class="primary" onclick="battleSkills()">わざ</button><button onclick="battleItems()">アイテム</button><button class="danger" onclick="escapeBattle()" style="grid-column:1/-1">逃げる</button>
  </div>
  <div class="grid hidden" id="battleItemList"></div>
  <button class="primary hidden" id="battleClose" style="width:100%" onclick="closeBattle()">探索に戻る</button>
@@ -483,7 +488,7 @@ function loadData(){
 }
 let d=loadData(),enemy=null;
 /* ECONOMY-START：COINと持ち物の計算。LINEの人はサーバーで、ゲストはこの端末で同じコードを実行する */
-const MONEY_KEYS=["coin","totalEarned","inventory","gear","streak","lastLogin","completed","bj","hl","mini","earned","opened","daily","story","title","chat","pets","pet","enhance","evo"];
+const MONEY_KEYS=["coin","totalEarned","inventory","gear","streak","lastLogin","completed","bj","hl","mini","earned","opened","daily","story","title","chat","pets","pet","enhance","evo","skills"];
 const EARN_CAP=500000; // 戦闘とミニゲームでもらえる1日の上限
 const PRICES={"回復薬":20,"上回復薬":80,"全回復薬":250,"魔力の水":60,"上魔力の水":200,"ひのきの棒":50,"鉄の剣":250,"鋼の剣":800,"英雄の剣":3000,"伝説の剣":12000,"かわのよろい":80,"鉄の鎧":350,"鋼の鎧":900,"英雄の鎧":3500,"伝説の鎧":13000,"こたどんリボン":500,"こたどん帽子":800,"こたどんマフラー":1500,"こたどん王冠":5000,"超回復薬":600,"神の雫":1500,"炎の剣":1800,"氷の剣":6000,"神話の剣":40000,"星砕きの剣":120000,"炎の鎧":2000,"氷の鎧":7000,"神話の鎧":45000,"星守の鎧":130000,"こたどん天使":2500,"こたどん悪魔":2500,"こたどん海賊帽":3000};
 const SELL={"小魚":5,"虹色の魚":30,"ぬしの魚":100,"宝石の原石":80,"森の薬草":10,"鉄鉱石":25,"古代の欠片":60,"星のしずく":100};
@@ -529,6 +534,15 @@ const ITEM_RATES=[["N",70],["R",22],["SR",7],["SSR",1]];
 const ENHANCE_MAX=20,enhanceCost=lv=>1000*(lv+1)*(lv+1),enhanceRate=lv=>lv<5?100:lv<10?70:lv<15?50:30;
 // ペット進化：レベル最大の子だけ。能力が1.6倍になる
 const EVOLVE_PRICE=50000,EVOLVE_POWER=1.6;
+// わざ（攻撃）：ショップで覚えるか、ガチャ400COINで引く。同じわざを引くとレベルアップ
+const SKILL_GACHA_PRICE=400,SKILL_MAX=10;
+const SKILLS={
+ "強撃":{rank:"N",price:500,power:1.5,mp:3},"火の玉":{rank:"N",price:1500,power:2,mp:5},
+ "氷の矢":{rank:"R",price:5000,power:2.4,mp:8,stun:30},"吸血斬り":{rank:"R",price:8000,power:2.2,mp:10,drain:.3},"三連斬り":{rank:"R",price:12000,power:3.2,mp:10,hits:3},
+ "雷撃":{rank:"SR",price:30000,power:4,mp:15},"聖なる光":{rank:"SR",price:50000,power:3.5,mp:20,heal:.2},
+ "隕石落とし":{rank:"SSR",price:150000,power:6.5,mp:30},"こたどんビーム":{rank:"SSR",price:500000,power:10,mp:50}
+};
+const SKILL_RATES=[["N",55],["R",30],["SR",12],["SSR",3]];
 function pickRank(rates,rand){let r=rand()*100;for(const [rank,w] of rates){if(r<w)return rank;r-=w}return rates[0][0]}
 // 称号（条件を満たすと付けられる）
 const TITLES=[
@@ -757,6 +771,20 @@ function applyOp(d,op,args,rand,today){
   if(d.coin<EVOLVE_PRICE)return no("COINが足りません。");
   d.coin-=EVOLVE_PRICE;d.evo={...(d.evo||{}),[a.name]:true};
   return ok({name:a.name});
+ }
+ if(op==="skillBuy"){
+  if(!own(SKILLS,a.name))return no("そのわざはありません。");
+  if((d.skills||{})[a.name])return no("もう覚えています。");
+  if(d.coin<SKILLS[a.name].price)return no("COINが足りません。");
+  d.coin-=SKILLS[a.name].price;d.skills={...(d.skills||{}),[a.name]:1};return ok();
+ }
+ if(op==="skillGacha"){
+  if(d.coin<SKILL_GACHA_PRICE)return no("COINが足りません。");
+  d.coin-=SKILL_GACHA_PRICE;
+  const rank=pickRank(SKILL_RATES,rand),list=Object.keys(SKILLS).filter(n=>SKILLS[n].rank===rank),name=list[Math.floor(rand()*list.length)];
+  const skills={...(d.skills||{})},lv=skills[name]||0;
+  if(lv>=SKILL_MAX){d.coin+=200;return ok({name,rank,level:lv,refund:200})}
+  skills[name]=lv+1;d.skills=skills;return ok({name,rank,level:lv+1,refund:0});
  }
  if(op==="petSet"){
   if(a.name!==""&&!own(d.pets||{},a.name))return no("そのペットは持っていません。");
@@ -1241,6 +1269,7 @@ function closeBattle(){
  if($("tower").classList.contains("active"))drawTower();
 }
 function hitEnemy(damage,label){
+ if(enemy.chill){damage=Math.ceil(damage/2);enemy.chill=false;label="こごえて力が出ない… "+label}
  enemy.hp=Math.max(0,enemy.hp-damage);
  anim("playerArt","lungeR");anim("enemyArt","hit");pop("enemyArt",damage);
  let text=label+" "+damage+"ダメージ！";
@@ -1258,14 +1287,56 @@ function magic(){
  if(d.mp<5)return say("MPが足りません。");
  d.mp-=5;hitEnemy(Math.max(25+d.level*4,Math.round(getAttack()*1.6)),"魔法攻撃！");
 }
-function enemyTurn(before){
+/* 敵のわざ */
+const MOVES={
+ smash:{name:"叩きつけ",power:1.5,color:"#ffb347"},
+ multi:{name:"れんぞく攻撃",power:.6,hits:3,color:"#ffffff"},
+ poison:{name:"どくの牙",power:.9,poison:3,color:"#8ee04a"},
+ drain:{name:"生命吸収",power:1,drain:1,color:"#d05cff"},
+ fire:{name:"燃える息",power:1.7,color:"#ff5a2a"},
+ ice:{name:"凍える息",power:1,chill:true,color:"#7fd8ff"},
+ pierce:{name:"よろい砕き",power:1,pierce:true,color:"#f0f0f0"},
+ charge:{name:"力をためる",power:0,charge:true,color:"#ffe14a"},
+ mana:{name:"魔力吸い",power:.9,mana:12,color:"#4a8bff"}
+};
+// SPECIES と同じ順
+const SPECIES_MOVES=[["smash","poison"],["drain","multi"],["poison","multi"],["smash","poison"],["multi","pierce"],["ice","mana"],["smash","charge"],["smash","drain"],["pierce","charge"],["pierce","smash"],["fire","drain"],["mana","drain"],["fire","charge"],["fire","multi"],["drain","pierce"],["multi","smash"],["multi","charge"],["poison","charge"],["poison","pierce"],["mana","fire"],["drain","smash"],["poison","mana"],["smash","charge"],["pierce","multi"],["multi","fire"]];
+function movesOf(name){
+ const i=SPECIES.findIndex(s=>name.endsWith(s));
+ return i<0?["smash","fire","charge","pierce"]:SPECIES_MOVES[i]; // ボスは4種類
+}
+function burst(id,color){
+ const n=document.createElement("i");n.className="burst";n.style.setProperty("--c",color);
+ $(id).appendChild(n);setTimeout(()=>n.remove(),600);
+}
+// 防御が高くても、攻撃力の4割か最大HPの6%×敵の攻撃の強さは受ける
+function enemyDamage(power,pierce){
  const pet=petNow();
- // 防御が高くても、攻撃力の4割か最大HPの6%×敵の攻撃の強さは受ける
- let damage=Math.max(Math.ceil(enemy.atk*.4),Math.ceil(d.maxHp*.06*enemy.hit),enemy.atk-Math.floor(getDefense()/2));
- if(pet&&pet.type==="guard")damage=Math.ceil(damage*(1-pet.v));
- d.hp=Math.max(0,d.hp-damage);
- anim("playerArt","hit");pop("playerArt",damage);
- let text=before+"\n敵の攻撃！ "+damage+"ダメージ！";
+ let n=Math.max(enemy.atk*.4,d.maxHp*.06*enemy.hit,enemy.atk-(pierce?0:Math.floor(getDefense()/2)))*power;
+ if(pet&&pet.type==="guard")n*=1-pet.v;
+ return Math.max(1,Math.ceil(n));
+}
+function enemyTurn(before){
+ const pet=petNow();let text=before;
+ if(enemy.stun){enemy.stun=false;text+="\n"+enemy.name+"は凍りついて動けない！"}
+ else{
+  const list=movesOf(enemy.name),boss=!parseFoe(enemy.name)&&list.length>2;
+  const move=!enemy.charged&&Math.random()<(boss?.5:.4)?MOVES[list[Math.floor(Math.random()*list.length)]]:null;
+  if(move&&move.charge){enemy.charged=true;burst("enemyArt",move.color);text+="\n"+enemy.name+"は力をためている…！"}
+  else{
+   let power=move?move.power:1,title=move?"「"+move.name+"」":"攻撃";
+   if(enemy.charged){enemy.charged=false;power=2.5;title="「ためた一撃」"}
+   const hits=move&&move.hits||1,each=enemyDamage(power,move&&move.pierce),damage=each*hits;
+   d.hp=Math.max(0,d.hp-damage);
+   anim("playerArt","hit");pop("playerArt",damage);if(move)burst("playerArt",move.color);
+   text+="\n敵の"+title+"！ "+(hits>1?each+"×"+hits+"＝":"")+damage+"ダメージ！";
+   if(move&&move.drain){const n=Math.min(enemy.maxHp-enemy.hp,Math.round(Math.min(damage,enemy.maxHp*.15)*move.drain));enemy.hp+=n;if(n)text+="\n敵のHPが"+n+"回復した。"}
+   if(move&&move.poison){enemy.poison=move.poison;text+="\n毒を受けた！"}
+   if(move&&move.chill){enemy.chill=true;text+="\n体が凍える…（次の攻撃が半分）"}
+   if(move&&move.mana&&d.mp){const n=Math.min(d.mp,move.mana);d.mp-=n;text+="\nMPを"+n+"吸われた。"}
+  }
+ }
+ if(enemy.poison&&d.hp>0){enemy.poison--;const n=Math.max(1,Math.round(d.maxHp*.04));d.hp=Math.max(0,d.hp-n);text+="\n毒のダメージ "+n+"！"}
  if(d.hp>0&&pet&&pet.type==="heal"&&d.hp<d.maxHp){const n=Math.max(1,Math.round(d.maxHp*pet.v));d.hp=Math.min(d.maxHp,d.hp+n);text+="\n"+petName(d.pet)+"がHPを"+n+"回復！"}
  if(d.hp>0&&pet&&pet.type==="mp")d.mp=Math.min(d.maxMp,d.mp+Math.round(pet.v));
  if(d.hp<=0){
@@ -1275,13 +1346,45 @@ function enemyTurn(before){
  }
  say(text);drawBattle();save();
 }
+/* 覚えたわざ */
+const SKILL_COLOR={"強撃":"#ffb347","火の玉":"#ff5a2a","氷の矢":"#7fd8ff","吸血斬り":"#e5484d","三連斬り":"#ffffff","雷撃":"#ffe14a","聖なる光":"#fff6b0","隕石落とし":"#ff7a00","こたどんビーム":"#b388ff"};
+const skillPower=(name,lv)=>SKILLS[name].power*(1+.1*(lv-1));
+function skillDesc(name,lv=1){
+ const s=SKILLS[name];
+ return "威力 "+skillPower(name,lv).toFixed(1)+"倍　MP"+s.mp+(s.hits?"　"+s.hits+"回攻撃":"")+(s.stun?"　"+s.stun+"%で敵が凍る":"")+(s.drain?"　与えた分の"+s.drain*100+"%回復":"")+(s.heal?"　HPを"+s.heal*100+"%回復":"");
+}
+function battleSkills(){
+ if(!enemy||enemy.over)return;
+ const box=$("battleItemList"),mine=Object.keys(SKILLS).filter(n=>(d.skills||{})[n]);
+ if(!mine.length)return say("わざを覚えていません。ショップで覚えられます。");
+ const show=box.dataset.kind!=="skill"||box.classList.contains("hidden");
+ box.dataset.kind="skill";
+ box.innerHTML=mine.map(n=>`<button onclick="useSkill(${Object.keys(SKILLS).indexOf(n)})" ${d.mp<SKILLS[n].mp?"disabled":""}>${n}（MP${SKILLS[n].mp}）</button>`).join("");
+ box.classList.toggle("hidden",!show);
+}
+function useSkill(i){
+ if(!enemy||enemy.over||enemy.wait)return;
+ const name=Object.keys(SKILLS)[i],s=SKILLS[name],lv=(d.skills||{})[name];
+ if(!lv)return;
+ if(d.mp<s.mp)return say("MPが足りません。");
+ d.mp-=s.mp;$("battleItemList").classList.add("hidden");
+ let damage=Math.round(getAttack()*skillPower(name,lv))+Math.floor(Math.random()*6),label=name+"！";
+ const color=SKILL_COLOR[name];
+ burst("enemyArt",color);for(let k=1;k<(s.hits||1);k++)setTimeout(()=>burst("enemyArt",color),k*150);
+ if(s.power>=6){anim("battle","quake")}
+ const heal=Math.round((s.drain?Math.min(damage,enemy.hp)*s.drain:0)+(s.heal?d.maxHp*s.heal:0));
+ if(heal){const n=Math.min(d.maxHp-d.hp,heal);d.hp+=n;if(n)label="HP"+n+"回復　"+label}
+ if(s.stun&&Math.random()*100<s.stun)enemy.stun=true;
+ hitEnemy(damage,label);
+}
 function battleItems(){
  if(!enemy||enemy.over)return;
  const box=$("battleItemList");
  const usable=Object.keys(HEAL).filter(n=>d.inventory.includes(n));
  if(!usable.length)return say("使えるアイテムがありません。ショップで買えます。");
  box.innerHTML=usable.map(n=>`<button onclick="battleUse('${n}')">${n} ×${d.inventory.filter(x=>x===n).length}</button>`).join("");
- box.classList.toggle("hidden");
+ const show=box.dataset.kind!=="item"||box.classList.contains("hidden");
+ box.dataset.kind="item";box.classList.toggle("hidden",!show);
 }
 async function battleUse(name){
  const m=enemy;
@@ -1660,10 +1763,10 @@ let gachaBusy=false;
 async function gacha(kind){
  if(gachaBusy)return;gachaBusy=true;
  try{
-  const r=await money(kind==="pet"?"petGacha":"itemGacha");if(!r)return;
-  const art=kind==="pet"?petSVG(r.name):svgBox(itemIcon(shopItems.find(x=>x.name===r.name)));
+  const r=await money(kind==="pet"?"petGacha":kind==="skill"?"skillGacha":"itemGacha");if(!r)return;
+  const art=kind==="pet"?petSVG(r.name):kind==="skill"?`<div class="skillOrb" style="--c:${SKILL_COLOR[r.name]}"></div>`:svgBox(itemIcon(shopItems.find(x=>x.name===r.name)));
   showCard(`<span style="color:${RANK_COLOR[r.rank]}">${r.rank}</span> ${r.name}`,art,
-   kind!=="pet"?"持ち物に入りました！":r.refund?"最大レベルなので "+r.refund+" COIN戻りました。":(r.level>1?"レベルアップ！ Lv."+r.level:"新しい仲間！")+"<br>"+petDesc(petPower(r.name,r.level)));
+   kind==="skill"?(r.refund?"最大レベルなので "+r.refund+" COIN戻りました。":(r.level>1?"レベルアップ！ Lv."+r.level:"新しいわざを覚えた！")+"<br>"+skillDesc(r.name,r.level)):kind!=="pet"?"持ち物に入りました！":r.refund?"最大レベルなので "+r.refund+" COIN戻りました。":(r.level>1?"レベルアップ！ Lv."+r.level:"新しい仲間！")+"<br>"+petDesc(petPower(r.name,r.level)));
   drawShop();drawPet();
  }finally{gachaBusy=false}
 }
@@ -1707,14 +1810,32 @@ async function enhance(slot){
  }finally{forging=false;coinHold=null;renderStats()}
 }
 function drawPet(){$("homePet").innerHTML=d.pet?petSVG(d.pet):""}
-function gachaHTML(){
+function petShopHTML(){
  const mine=Object.keys(PETS).map((n,i)=>{const lv=(d.pets||{})[n];return !lv?"":`<div class="card row"><div class="shopIcon">${petSVG(n)}</div><div><b style="color:${RANK_COLOR[PETS[n].rank]}">${PETS[n].rank} ${petName(n)}</b> Lv.${lv}<div class="muted">${petDesc(petPower(n,lv))}</div>${lv>=PET_MAX&&!evolved(n)?`<button class="primary" onclick="evolve(${i})">進化する（${EVOLVE_PRICE} COIN）</button>`:""}</div><button onclick="setPet(${i})" style="flex:0 0 auto" ${d.pet===n?"disabled":""}>${d.pet===n?"同行中":"連れる"}</button></div>`}).join("");
  return `<div class="card"><h3>ペットガチャ</h3><p class="muted">${rates(PET_RATES)}<br>同じ子が出るとレベルアップ（最大${PET_MAX}）</p><button class="primary" style="width:100%" onclick="gacha('pet')">${GACHA_PRICE} COINで回す</button></div>
- <div class="card"><h3>アイテムガチャ</h3><p class="muted">${rates(ITEM_RATES)}<br>ショップの薬・装備・着せ替えのどれかが出ます</p><button class="primary" style="width:100%" onclick="gacha('item')">${GACHA_PRICE} COINで回す</button></div>
  <h3>ペット（${Object.keys(d.pets||{}).length} / ${Object.keys(PETS).length}）</h3>${mine||'<p class="muted">まだいません。ペットガチャで仲間にしよう！</p>'}`;
 }
+function itemGachaHTML(){
+ return `<div class="card"><h3>アイテムガチャ</h3><p class="muted">${rates(ITEM_RATES)}<br>ショップの薬・装備・着せ替えのどれかが出ます</p><button class="primary" style="width:100%" onclick="gacha('item')">${GACHA_PRICE} COINで回す</button></div>`;
+}
+const SHOP_TABS=[["goods","商品"],["skill","わざ"],["pet","ペット"],["smith","鍛冶屋"]];
+let shopTab="goods";
+function setShopTab(t){shopTab=t;drawShop()}
 function drawShop(){
- $("shopList").innerHTML=smithHTML()+gachaHTML()+KINDS.map(([kind,label])=>"<h3>"+label+"</h3>"+shopItems.map((item,i)=>item.type!==kind?"":`<div class="card row"><div class="shopIcon">${svgBox(itemIcon(item))}</div><div><b>${item.name}</b><div class="muted">${item.desc}</div><span class="gold">${item.price} COIN</span></div><button onclick="buy(${i})" style="flex:0 0 auto">購入</button></div>`).join("")).join("")
+ const body=shopTab==="skill"?skillHTML():shopTab==="pet"?petShopHTML():shopTab==="smith"?smithHTML():itemGachaHTML()+goodsHTML();
+ $("shopList").innerHTML=`<div class="tabs">${SHOP_TABS.map(([k,n])=>`<button class="${k===shopTab?"on":""}" onclick="setShopTab('${k}')">${n}</button>`).join("")}</div>`+body;
+}
+function skillHTML(){
+ return `<div class="card"><h3>わざガチャ</h3><p class="muted">${rates(SKILL_RATES)}<br>同じわざが出るとレベルアップ（最大${SKILL_MAX}）</p><button class="primary" style="width:100%" onclick="gacha('skill')">${SKILL_GACHA_PRICE} COINで回す</button></div><h3>わざを覚える</h3>`
+  +Object.entries(SKILLS).map(([n,s],i)=>{const lv=(d.skills||{})[n];return `<div class="card row"><div><b style="color:${RANK_COLOR[s.rank]}">${s.rank} ${n}</b>${lv?" Lv."+lv:""}<div class="muted">${skillDesc(n,lv||1)}</div>${lv?"":`<span class="gold">${s.price} COIN</span>`}</div><button onclick="learn(${i})" style="flex:0 0 auto" ${lv?"disabled":""}>${lv?"習得済み":"覚える"}</button></div>`}).join("");
+}
+async function learn(i){
+ const name=Object.keys(SKILLS)[i];
+ if(!await money("skillBuy",{name}))return;
+ progressQuest("buy",1);drawShop();toast(name+"を覚えました！");
+}
+function goodsHTML(){
+ return KINDS.map(([kind,label])=>"<h3>"+label+"</h3>"+shopItems.map((item,i)=>item.type!==kind?"":`<div class="card row"><div class="shopIcon">${svgBox(itemIcon(item))}</div><div><b>${item.name}</b><div class="muted">${item.desc}</div><span class="gold">${item.price} COIN</span></div><button onclick="buy(${i})" style="flex:0 0 auto">購入</button></div>`).join("")).join("")
   +(d.gear.kota?`<button style="width:100%" onclick="unequipKota()">こたどんの着せ替えを外す（${d.gear.kota}）</button>`:"");
 }
 async function unequipKota(){if(!await money("unequip",{}))return;drawShop();drawKota();toast("着せ替えを外しました。")}
