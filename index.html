@@ -295,7 +295,7 @@ button{transition:transform .08s,filter .15s}button:active{transform:scale(.94);
   <button onclick="show('items')">持ち物</button><button onclick="show('character')">キャラクター</button>
   <button onclick="show('quest')">クエスト</button><button onclick="show('bestiary')">モンスター図鑑</button>
   <button onclick="show('profile')">プロフィール</button><button onclick="show('achievements')">称号・実績</button>
-  <button onclick="go('mini')">ミニゲーム</button><button onclick="show('ranking')">ランキング</button><button id="chatButton" onclick="go('support')">運営とチャット</button><button id="adminButton" class="hidden" onclick="openAdmin()">管理画面</button>
+  <button id="fxButton" onclick="fxToggle()">演出：ド派手</button><button onclick="go('mini')">ミニゲーム</button><button onclick="show('ranking')">ランキング</button><button id="chatButton" onclick="go('support')">運営とチャット</button><button id="adminButton" class="hidden" onclick="openAdmin()">管理画面</button>
  </div></div>
 </section>
 
@@ -1778,6 +1778,7 @@ async function gacha(kind){
  try{
   const r=await money(kind==="pet"?"petGacha":kind==="skill"?"skillGacha":"itemGacha");if(!r)return;
   const art=kind==="pet"?petSVG(r.name):kind==="skill"?`<div class="skillOrb" style="--c:${SKILL_COLOR[r.name]}"></div>`:svgBox(itemIcon(shopItems.find(x=>x.name===r.name)));
+  await fxSummon(r.rank);
   showCard(`<span style="color:${RANK_COLOR[r.rank]}">${r.rank}</span> ${r.name}`,art,
    kind==="skill"?(r.refund?"最大レベルなので "+r.refund+" COIN戻りました。":(r.level>1?"レベルアップ！ Lv."+r.level:"新しいわざを覚えた！")+"<br>"+skillDesc(r.name,r.level)):kind!=="pet"?"持ち物に入りました！":r.refund?"最大レベルなので "+r.refund+" COIN戻りました。":(r.level>1?"レベルアップ！ Lv."+r.level:"新しい仲間！")+"<br>"+petDesc(petPower(r.name,r.level)));
   drawShop();drawPet();
@@ -1796,6 +1797,7 @@ async function evolve(i){
   $("ending").querySelector("button").classList.add("hidden");$("ending").querySelector(".gachaArt").classList.add("evolving");
   await wait(1800);
   showCard("✦ 進化！ "+EVO_NAMES[name]+" ✦",petSVG(name),"能力が"+EVOLVE_POWER+"倍になった！<br>"+petDesc(petPower(name,PET_MAX)));
+  fxResult("進化！！",true,true);
   drawShop();drawPet();
  }finally{gachaBusy=false}
 }
@@ -1819,6 +1821,7 @@ async function enhance(slot){
   await wait(1100);
   coinHold=null;renderStats();drawShop();
   $("smith").classList.add(r.success?"winGlow":"loseShake");
+  fxResult(r.success?"強化成功！ +"+r.level:"失敗…",r.success);
   $("forgeMsg").innerHTML=r.success?`<b class="gold">成功！ ${r.name} +${r.level}</b>`:"<b>失敗…（+"+r.level+"のまま）</b>";
  }finally{forging=false;coinHold=null;renderStats()}
 }
@@ -2712,6 +2715,156 @@ function startApp(){
  }).catch(e=>console.warn(e));
 }
 initialize();
+</script>
+<style>
+#fx{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:170}
+#fx>*{position:absolute;pointer-events:none}
+.fxP{width:10px;height:10px;margin:-5px;background:var(--c)}
+.fxP.coin{width:16px;height:16px;border-radius:50%;background:#ffd84a;border:3px solid #c98a12}
+.fxBanner{left:-10%;right:-10%;text-align:center;font-weight:900;font-size:min(12vw,56px);color:#fff;white-space:nowrap;-webkit-text-stroke:2px #3a1400;paint-order:stroke fill;text-shadow:0 0 18px var(--c),0 6px 0 #000a;padding:6px 0;background:linear-gradient(90deg,transparent,#000b 20%,#000b 80%,transparent)}
+.fxBanner.rainbow{background:linear-gradient(90deg,#ff3d6e,#ffb300,#4be36a,#39c6ff,#b06bff,#ff3d6e);background-size:200% 100%;animation:fxSlide 1s linear infinite}
+@keyframes fxSlide{to{background-position:200% 0}}
+.fxFlash{inset:0;background:var(--c)}
+.fxRays{left:50%;top:45%;width:200vmax;height:200vmax;margin:-100vmax;background:repeating-conic-gradient(var(--c) 0 6deg,transparent 6deg 18deg);opacity:.3;animation:fxSpin 6s linear infinite;-webkit-mask:radial-gradient(#000,transparent 50%);mask:radial-gradient(#000,transparent 50%)}
+@keyframes fxSpin{to{transform:rotate(360deg)}}
+.fxOrb{left:50%;top:45%;width:120px;height:120px;margin:-60px;border-radius:50%;background:radial-gradient(#fff,var(--c) 55%,transparent 72%)}
+.fxDim{inset:0;background:#000d}
+.fxCombo{right:10px;top:70px;font-size:30px;font-weight:900;font-style:italic;color:#ffe27a;text-shadow:0 0 10px #ff5a00,0 3px 0 #000}
+.fxSlash{left:50%;top:50%;width:150%;height:6px;margin:-3px -75%;background:#fff;box-shadow:0 0 12px 4px var(--c)}
+.fxGain{left:0;right:0;text-align:center;font-size:26px;font-weight:900;color:#ffe27a;text-shadow:0 0 10px #ff5a00,0 3px 0 #000}
+.fx-on .damage{font-size:34px;font-weight:900;color:#ffe27a;text-shadow:0 0 8px #ff2a00,0 3px 0 #000;z-index:3}
+.fx-on button.primary{background-image:linear-gradient(110deg,transparent 35%,#fff5 50%,transparent 65%);background-size:250% 100%;animation:fxShine 1.6s linear infinite}
+@keyframes fxShine{from{background-position:150% 0}to{background-position:-100% 0}}
+.fx-on #ending .gachaArt{filter:drop-shadow(0 0 18px #ffd84a)}
+</style>
+<script>
+/* ===== ド派手演出 =====  見た目だけ。ダメージやCOINの計算は変えない */
+let fxOn=true;try{fxOn=localStorage.getItem("kotadon_fx")!=="off"}catch(e){}
+const fxLive=()=>fxOn&&!STILL;
+const fxLayer=document.createElement("div");fxLayer.id="fx";document.body.appendChild(fxLayer);
+function fxApply(){
+ document.body.classList.toggle("fx-on",fxLive());
+ const b=$("fxButton");if(b)b.textContent="演出："+(fxOn?"ド派手":"ひかえめ");
+}
+function fxToggle(){
+ fxOn=!fxOn;try{localStorage.setItem("kotadon_fx",fxOn?"on":"off")}catch(e){}
+ if(!fxOn)fxLayer.innerHTML="";
+ fxApply();toast(fxOn?"演出をド派手にしました！":"演出をひかえめにしました。");
+}
+function fxNode(cls,color,frames,opt,text){
+ const n=document.createElement("div");n.className=cls;if(color)n.style.setProperty("--c",color);if(text)n.textContent=text;
+ fxLayer.appendChild(n);
+ if(frames){const a=n.animate(frames,{fill:"forwards",...opt});a.onfinish=()=>n.remove()}
+ return n;
+}
+const FX_COLORS=["#ffe14a","#ff4d6d","#4be36a","#39c6ff","#b06bff","#ffffff"];
+const fxCenter=el=>{const r=el&&el.getBoundingClientRect();return r&&r.width?[r.left+r.width/2,r.top+r.height/2]:[innerWidth/2,innerHeight/2]};
+function fxParticles(x,y,n,color,{coin=false,dist=130,time=700}={}){
+ if(!fxLive())return;
+ n=Math.min(n,90-fxLayer.querySelectorAll(".fxP").length); // 重くならないように上限
+ for(let i=0;i<n;i++){
+  const a=Math.random()*Math.PI*2,r=dist*(.4+Math.random()*.8),dx=Math.cos(a)*r,dy=Math.sin(a)*r;
+  const p=fxNode("fxP"+(coin?" coin":""),color||FX_COLORS[i%FX_COLORS.length],[
+   {transform:"translate(0,0) scale(1.4)",opacity:1},
+   {transform:`translate(${dx}px,${dy}px) rotate(${dx*3}deg) scale(1)`,opacity:1,offset:.6},
+   {transform:`translate(${dx*1.2}px,${dy+90}px) rotate(${dx*5}deg) scale(.2)`,opacity:0}],{duration:time*(.7+Math.random()*.6),easing:"cubic-bezier(.15,.7,.5,1)"});
+  p.style.left=x+"px";p.style.top=y+"px";
+ }
+}
+let fxFlashAt=0;
+function fxFlash(color){ // 点滅しすぎないように、間隔をあける
+ if(!fxLive()||Date.now()-fxFlashAt<600)return;fxFlashAt=Date.now();
+ fxNode("fxFlash",color,[{opacity:.45},{opacity:0}],{duration:350});
+}
+function fxShake(el,power=10){
+ if(!fxLive()||!el)return;
+ el.animate([0,1,-1,.7,-.7,.3,0].map(k=>({transform:`translate(${k*power}px,${-k*power/2}px)`})),{duration:360});
+}
+function fxBanner(text,color="#ff7a00",{rainbow=false,time=1100}={}){
+ if(!fxLive())return;
+ const row=fxLayer.querySelectorAll(".fxBanner").length%4;
+ const n=fxNode("fxBanner"+(rainbow?" rainbow":""),color,null,null,text);
+ n.style.top=(26+row*12)+"%";n.style.fontSize="min("+Math.min(12,Math.floor(92/text.length))+"vw,56px)";
+ const a=n.animate([{transform:"translateX(100%) skewX(-20deg)"},{transform:"translateX(0) scale(1.25)",offset:.18},{transform:"translateX(0) scale(1)",offset:.3},{transform:"translateX(0) scale(1.05)",offset:.82},{transform:"translateX(-110%) skewX(20deg)"}],{duration:time,fill:"forwards"});
+ a.onfinish=()=>n.remove();
+}
+function fxRays(color,time=1500){
+ if(!fxLive())return;
+ const n=fxNode("fxRays",color);setTimeout(()=>n.remove(),time);
+}
+function fxResult(text,good,rainbow=false){
+ if(!good){fxShake($("smith")||document.querySelector(".page.active"),14);fxBanner(text,"#4a6bff");return}
+ fxFlash("#fff3b0");fxRays("#ffd84a");fxBanner(text,"#ff7a00",{rainbow,time:1400});fxParticles(innerWidth/2,innerHeight*.4,50,null,{dist:190,time:1000});
+}
+/* ガチャ：玉が光って、ためて、はじける。レアほど長くて派手（タップで飛ばせる） */
+async function fxSummon(rank){
+ if(!fxLive())return;
+ const color=RANK_COLOR[rank],rare=rank==="SR"||rank==="SSR",time=rank==="SSR"?2000:rare?1500:900;
+ const dim=fxNode("fxDim"),orb=fxNode("fxOrb",color),rays=rare?fxNode("fxRays",color):null;
+ dim.style.pointerEvents="auto";
+ orb.animate([0,.1,.2,.3,.4,.5,.6,.7,.8,.9,1].map((k,i)=>({transform:`translate(${(i%2?1:-1)*k*14}px,0) scale(${.4+k*1.1})`,offset:k})),{duration:time,fill:"forwards",easing:"ease-in"});
+ await new Promise(done=>{const t=setTimeout(done,time);dim.onclick=()=>{clearTimeout(t);done()}});
+ dim.remove();orb.remove();if(rays)rays.remove();
+ fxFlash(color);fxParticles(innerWidth/2,innerHeight*.45,rare?80:36,rank==="SSR"?null:color,{dist:rare?220:150,time:1100});
+ if(rare){fxRays(color,2200);fxBanner(rank==="SSR"?"超大当たり！！！":"大当たり！！",color,{rainbow:rank==="SSR",time:1600})}
+}
+/* ここから、今ある関数に演出を足す */
+const fxWrap=(name,after,before)=>{const f=window[name];window[name]=function(...a){const s=before&&before(...a);const r=f.apply(this,a);after&&after(s,...a);return r}};
+let fxCombo=0,fxArmed=false,fxCoin=null,fxLevel=null;
+addEventListener("pointerdown",e=>{
+ fxArmed=true;
+ const b=e.target.closest&&e.target.closest("button");
+ if(b&&!b.disabled)fxParticles(e.clientX,e.clientY,8,null,{dist:45,time:400});
+},true);
+fxWrap("renderStats",()=>{
+ const coin=coinHold??d.coin;
+ if(fxArmed&&fxCoin!==null&&coin>fxCoin){
+  const gain=coin-fxCoin,[x,y]=fxCenter($("coin"));
+  fxParticles(x,y,Math.min(30,8+Math.round(Math.log10(gain+1)*6)),null,{coin:true,dist:110,time:900});
+  if(fxLive()){
+   $("coin").animate([{transform:"scale(1)"},{transform:"scale(1.8)",color:"#ffe14a"},{transform:"scale(1)"}],{duration:500});
+   const t=fxNode("fxGain",null,[{transform:"translateY(0) scale(1.6)",opacity:1},{transform:"translateY(-10px) scale(1)",opacity:1,offset:.7},{transform:"translateY(-40px)",opacity:0}],{duration:1100},"+"+gain+" COIN");
+   t.style.top=(y+20)+"px";
+  }
+ }
+ if(fxArmed&&fxLevel!==null&&d.level>fxLevel){
+  fxFlash("#b0ffd0");fxRays("#6dffa8");fxBanner("LEVEL UP！！","#19c463",{rainbow:true,time:1500});fxParticles(innerWidth/2,innerHeight*.4,50,null,{dist:200,time:1100});
+ }
+ fxCoin=coin;fxLevel=d.level;
+});
+fxWrap("pop",(s,id)=>{const [x,y]=fxCenter($(id));fxParticles(x,y,id==="enemyArt"?16:8,id==="enemyArt"?null:"#ff4d4d",{dist:80,time:500})});
+fxWrap("startFight",fresh=>{
+ if(!fresh||!enemy)return;
+ fxCombo=0;const boss=!!enemy.floor||!parseFoe(enemy.name)&&!SPECIES.some(n=>enemy.name.endsWith(n));
+ fxFlash(boss?"#ff2030":"#ffffff");fxBanner(boss?"BOSS出現！！":"BATTLE！",boss?"#ff2030":"#ff7a00",{time:900});
+},()=>!enemy);
+fxWrap("hitEnemy",(hp,damage)=>{
+ if(!fxLive())return;
+ fxCombo++;fxShake($("battle"),Math.min(16,6+fxCombo));
+ const [x,y]=fxCenter($("enemyArt"));
+ const line=fxNode("fxSlash",FX_COLORS[fxCombo%5],[{transform:"rotate(-35deg) scaleX(0)",opacity:1},{transform:"rotate(-35deg) scaleX(.5)",opacity:1,offset:.4},{transform:"rotate(-35deg) scaleX(.6)",opacity:0}],{duration:280});
+ line.style.left=x+"px";line.style.top=y+"px";
+ if(fxCombo>1)fxNode("fxCombo",null,[{transform:"scale(2.2)",opacity:0},{transform:"scale(1)",opacity:1,offset:.25},{transform:"scale(1)",opacity:1,offset:.75},{transform:"scale(1)",opacity:0}],{duration:900},fxCombo+" COMBO!");
+});
+fxWrap("useSkill",used=>{
+ if(!used)return;
+ const s=SKILLS[used],top=s.rank==="SR"||s.rank==="SSR";
+ fxBanner(used+"！！",SKILL_COLOR[used],{rainbow:s.rank==="SSR",time:900});
+ if(top){fxFlash(SKILL_COLOR[used]);fxRays(SKILL_COLOR[used],800)}
+},i=>{const n=Object.keys(SKILLS)[i];return enemy&&!enemy.over&&!enemy.wait&&(d.skills||{})[n]&&d.mp>=SKILLS[n].mp?n:null});
+fxWrap("winBattle",()=>{
+ const [x,y]=fxCenter($("enemyArt"));
+ fxParticles(x,y,60,null,{dist:200,time:1100});fxRays("#ffd84a",1200);fxBanner("撃破！！","#ff9d00",{time:1300});
+});
+fxWrap("loadFloor",(s,id,floor)=>{if(floor>1)fxBanner((id==="under"?"地下":"")+floor+"階！","#39a0ff",{time:900})});
+fxWrap("celebrate",(s,kind)=>{
+ if(kind==="draw")return;
+ if(kind==="lose"){fxShake($("casinoGame"),12);return}
+ const big=kind==="big",[x,y]=fxCenter($("casinoGame"));
+ fxFlash("#fff3b0");fxRays("#ffd84a",big?2400:1200);fxParticles(x,y,big?80:36,null,{coin:true,dist:big?230:160,time:1200});
+ fxBanner(big?"超大当たり！！！":"WIN！！","#ff2d75",{rainbow:big,time:big?1900:1200});
+});
+fxApply();
 </script>
 </body>
 </html>
