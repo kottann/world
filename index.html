@@ -90,6 +90,11 @@ body.exploring header,body.exploring footer{display:none}
 .pkHand{display:flex;justify-content:center;gap:2px}.pkHand .pkCard{flex:1;min-width:0;padding:2px 0;background:none;border:2px solid transparent}.pkHand .cardFace{margin:0;width:100%;max-width:50px}.pkCard b{display:block;font-size:11px;visibility:hidden}.pkHand .pkCard.held{border-color:#ffd84a;background:#0006}.held b{visibility:visible;color:#ffe27a}
 .pot{margin:0 0 6px;text-align:center}
 .cardFace.best{border-color:#ffd84a;box-shadow:0 0 10px #ffd84a}.cardFace.unused{opacity:.4}.pkRow{white-space:nowrap}.pkRow .cardFace{width:17%;max-width:48px;margin:2px 1px}
+#kroon{display:block;width:100%;max-width:340px;margin:auto;background:radial-gradient(#3b2a6b,#0b1220 75%);border-radius:14px}
+#kroon .hole.lit ellipse{stroke:#ffe14a;stroke-width:6}#kroon .jpHole{animation:fxBlink .8s infinite}@keyframes fxBlink{50%{opacity:.6}}
+#casinoList .bigCard button{display:block;width:100%;min-height:64px;font-size:22px;font-weight:900}
+#casinoPlay.big [data-c] button,#casinoPlay.big #casinoGame button:not(.pkCard){min-height:68px;font-size:20px;font-weight:900}
+#casinoPlay.big [data-c="poker"]>button,#casinoPlay.big [data-c="blackjack"]>button,#casinoPlay.big [data-c="jackpot"]>button{font-size:24px}
 .why{margin:4px 0;color:#ffe27a;text-align:center}.dropRow{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:2px 0 8px}.dropCell{position:relative;padding:12px 0;border-radius:8px;background:#1b2435;border:2px solid #555f75;font-weight:bold;font-size:14px}.dropCell.down{background:#1d4e7a}.dropCell.pay{background:#7a5a1d}.dropCell.jp{background:#b0243c;border-color:#ffd84a}.dropCell.ball{border-color:#fff;box-shadow:0 0 14px #ffe27a}.dropCell.ball::after{content:"";position:absolute;left:50%;top:-6px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#b9c3d6)}
 .cardFace.back{background:repeating-linear-gradient(45deg,#8f1f2c 0 5px,#c0313f 5px 10px)}
 .cardFace.deal{animation:deal .3s backwards}.cardFace.flip{animation:flip .5s}.cardFace.shake{animation:shake .2s infinite}
@@ -274,15 +279,15 @@ button{transition:transform .08s,filter .15s}button:active{transform:scale(.94);
  <div class="panel">
   <h2 id="casinoTitle">こたどんカジノ</h2><p>所持COIN：<b id="casinoCoin" class="gold">100</b></p>
   <div id="casinoList">
+   <div class="card bigCard"><h3>ポーカー</h3><p class="muted">テキサス・ホールデムでこたどんと勝負！</p><button onclick="go('casino-poker')">あそぶ</button></div>
+   <div class="card bigCard"><h3>こたクルーン</h3><p class="muted">円い台を玉がぐるぐる！1回300COIN、JPに入れば2000COIN！</p><button onclick="go('casino-jackpot')">あそぶ</button></div>
+   <div class="card bigCard"><h3>ブラックジャック</h3><p class="muted">21に近いほうが勝ち。</p><button onclick="go('casino-blackjack')">あそぶ</button></div>
    <div class="card"><h3>スロット</h3><p class="muted">3つ揃い：10倍　2つ揃い：BET返却</p><button onclick="go('casino-slots')">あそぶ</button></div>
    <div class="card"><h3>ルーレット</h3><p class="muted">赤・黒は2倍、緑は30倍。</p><button onclick="go('casino-roulette')">あそぶ</button></div>
-   <div class="card"><h3>ブラックジャック</h3><p class="muted">21に近いほうが勝ち。</p><button onclick="go('casino-blackjack')">あそぶ</button></div>
    <div class="card"><h3>ハイ＆ロー</h3><p class="muted">次のカードが上か下かを予想。</p><button onclick="go('casino-highlow')">あそぶ</button></div>
    <div class="card"><h3>チンチロ</h3><p class="muted">サイコロ3個で親と勝負。</p><button onclick="go('casino-chinchiro')">あそぶ</button></div>
-   <div class="card"><h3>ポーカー</h3><p class="muted">テキサス・ホールデムでこたどんと勝負！</p><button onclick="go('casino-poker')">あそぶ</button></div>
    <div class="card"><h3>バカラ</h3><p class="muted">プレイヤーとバンカー、9に近いのはどっち？ 引き分けは9倍。</p><button onclick="go('casino-baccarat')">あそぶ</button></div>
    <div class="card"><h3>大小</h3><p class="muted">サイコロ3個の合計が大きいか小さいかを予想。</p><button onclick="go('casino-sicbo')">あそぶ</button></div>
-   <div class="card"><h3>ジャックポット</h3><p class="muted">4段の玉落とし。いちばん下の JP に入れば20倍！</p><button onclick="go('casino-jackpot')">あそぶ</button></div>
   </div>
   <div id="casinoPlay" class="hidden">
    <div class="dealerStage"><div id="dealerArt"></div><p id="dealerSay">いらっしゃいませ！ディーラーのこたどんです。</p></div>
@@ -295,7 +300,7 @@ button{transition:transform .08s,filter .15s}button:active{transform:scale(.94);
    <div data-c="poker"><button class="primary" style="width:100%" onclick="casino('poker')">カードを配る</button><p class="muted">手札2枚＋場の5枚から、一番強い5枚で勝負。<br>最初にあなたがSB（BETの半分）、こたどんがBB（BET）を出します。賭け・レイズはBETの額で、各回レイズは1度。<br>チェック：賭けずに様子見／コール：相手に合わせる／フォールド：降りる／オールイン：一気に賭ける（1回の勝負はBETの20倍まで）<br>強い順：ロイヤル＞ストレートフラッシュ＞フォーカード＞フルハウス＞フラッシュ＞ストレート＞スリーカード＞ツーペア＞ワンペア＞ハイカード</p></div>
    <div data-c="baccarat"><p class="muted">プレイヤー2倍、バンカー1.95倍、引き分け9倍（引き分けのとき、他の賭けはBET返却）。</p><div class="grid"><button onclick="casino('baccarat','player')">プレイヤー</button><button class="danger" onclick="casino('baccarat','banker')">バンカー</button><button class="greenBet" style="grid-column:1/-1" onclick="casino('baccarat','tie')">引き分け（9倍）</button></div></div>
    <div data-c="sicbo"><p class="muted">小は合計4〜10、大は11〜17。当たれば2倍。ゾロ目は負け。</p><div class="grid"><button onclick="casino('sicbo','small')">小（4〜10）</button><button class="danger" onclick="casino('sicbo','big')">大（11〜17）</button></div></div>
-   <div data-c="jackpot"><button class="primary" style="width:100%" onclick="casino('jackpot')">玉を落とす</button><p class="muted">「下へ」に入ると次の段へ進みます。×の数字は BET の倍率、空きマスはハズレ。4段目の JP は20倍。</p></div>
+   <div data-c="jackpot"><button class="primary" style="width:100%" onclick="casino('jackpot')">玉を落とす（300 COIN）</button><p class="muted">降りる穴は各段に1つだけ。ほかの穴は100〜200 COIN。3段目のJPに入ると2000 COIN。</p></div>
    <div data-c="chinchiro"><p class="muted">目・シゴロで勝つと2倍、ゾロ目3倍、ピンゾロ5倍。引き分けは親の勝ち。</p><button class="primary" style="width:100%" onclick="casino('chinchiro')">サイコロを振る</button></div>
   </div>
  </div>
@@ -721,9 +726,9 @@ function pkNext(d,k){
  d.pk={...k,phase,board:k.deal.slice(0,BOARD_COUNT[phase]),call:0,raised:false,msg:k.msg+" "+["","","フロップ！3枚オープン。","ターン！4枚目。","リバー！最後の1枚。"][phase]};
  return {result:{}};
 }
-// ジャックポット：4段×4マス。玉が「下へ」に入ると次の段へ。いちばん下の JP が大当たり（数字は BET の倍率）
-const DROP_ROWS=[["下へ","下へ",0,0],["下へ","下へ",1,0],["下へ","下へ",2,0],["JP",3,0,0]];
-const DROP_JP=20;
+// こたクルーン：1回300COIN。3段×穴4つで、降りる穴（down）は各段に1つだけ。数字はもらえるCOIN
+const DROP_PRICE=300,DROP_JP=2000;
+const DROP_ROWS=[[100,"down",200,150],[180,120,"down",150],["JP",200,100,150]];
 // バカラ：標準の3枚目ルール
 const bacPoint=cards=>cards.reduce((s,c)=>s+(c>=10?0:c),0)%10;
 function baccaratDeal(rand){
@@ -743,7 +748,7 @@ function applyOp(d,op,args,rand,today){
  const a=args||{},has=name=>d.inventory.indexOf(name);
  const own=(table,key)=>Object.prototype.hasOwnProperty.call(table,key);
 
- if(["slots","red","black","green","chinchiro","hlDeal","bjDeal","pkDeal","baccarat","sicbo","jackpot"].includes(op)){
+ if(["slots","red","black","green","chinchiro","hlDeal","bjDeal","pkDeal","baccarat","sicbo","jp3"].includes(op)){
   if(d.pk)return no("先にポーカーを終わらせてください。");
   if(d.bj)return no("先にブラックジャックを終わらせてください。");
   if(d.hl)return no("先にハイ＆ローを終わらせてください。");
@@ -785,14 +790,15 @@ function applyOp(d,op,args,rand,today){
    const won=!triple&&(a.side==="big"?sum>=11:sum<=10),win=won?bet*2:0;
    d.coin+=win;return ok({dice,sum,triple,won,win,side:a.side,bet});
   }
-  if(op==="jackpot"){
-   const path=[];let mult=0,jp=false;
+  if(op==="jp3"){
+   if(bet!==DROP_PRICE){d.coin+=bet;return no("こたクルーンは1回"+DROP_PRICE+" COINです。")}
+   const path=[];let win=0,jp=false;
    for(const row of DROP_ROWS){
     const i=Math.floor(rand()*4),cell=row[i];path.push(i);
-    if(cell==="下へ")continue;
-    jp=cell==="JP";mult=jp?DROP_JP:cell;break;
+    if(cell==="down")continue;
+    jp=cell==="JP";win=jp?DROP_JP:cell;break;
    }
-   d.coin+=bet*mult;return ok({path,mult,jp,win:bet*mult,bet});
+   d.coin+=win;return ok({path,win,jp,bet});
   }
   if(op==="hlDeal"){d.hl={bet,card:drawCard(rand)};return ok()}
   // ディーラーの2枚目以降は、勝負するときに引く（画面側から先に見えないように）
@@ -2275,6 +2281,8 @@ function route(){
   const one=!!document.querySelector(`[data-c="${game}"]`);
   $("casinoList").classList.toggle("hidden",one);$("casinoPlay").classList.toggle("hidden",!one);
   document.querySelectorAll("[data-c]").forEach(e=>e.classList.toggle("hidden",e.dataset.c!==game));
+  $("casinoPlay").classList.toggle("big",["poker","jackpot","blackjack"].includes(game));
+  $("bet").classList.toggle("hidden",game==="jackpot");document.querySelector('label[for="bet"]').classList.toggle("hidden",game==="jackpot");
   if(one&&game==="jackpot")showCasino(dropHTML());
   if(one){$("casinoTitle").textContent=document.querySelector(`#casinoList button[onclick="go('casino-${game}')"]`).parentElement.querySelector("h3").textContent;$("dealerArt").innerHTML=dealerArt();if(d.hl)drawHighLow();else if(d.bj)drawBlackjack();else if(d.pk)drawPoker()}
  }
@@ -2332,8 +2340,8 @@ function casino(game,side){ // game: slots|red|black|green|chinchiro|highlow|bla
  if(d.pk){drawPoker();return toast("先にポーカーを終わらせてください。")}
  if(d.bj){drawBlackjack();return toast("先にブラックジャックを終わらせてください。")}
  if(d.hl){drawHighLow();return toast("先にハイ＆ローを終わらせてください。")}
- const op=game==="highlow"?"hlDeal":game==="blackjack"?"bjDeal":game==="poker"?"pkDeal":game;
- const bet=Number($("bet").value);
+ const op=game==="jackpot"?"jp3":game==="highlow"?"hlDeal":game==="blackjack"?"bjDeal":game==="poker"?"pkDeal":game;
+ const bet=game==="jackpot"?DROP_PRICE:Number($("bet").value);
  return casinoRun(async()=>{
   const r=await casinoOp(op,{bet,side},bet);if(!r)return;
   if(game==="slots")await playSlots(r,bet);
@@ -2517,30 +2525,63 @@ async function playSicbo(r){
  if(r.won)celebrate("win","的中！すごい！");else celebrate("lose",r.triple?"ゾロ目はこたどんの勝ち！":"はずれ…次こそ！");
 }
 
-/* ジャックポット */
-const cellName=c=>c==="下へ"?"▼下へ":c==="JP"?"JP":c?"×"+c:"ハズレ";
+/* こたクルーン（円い台に穴が4つ。玉が回って、どれかに落ちる） */
+const KR={cx:170,rx:158,ry:56,hx:100,hy:34,top:68,gap:132};
+const krCy=row=>KR.top+row*KR.gap;
+const krAt=(row,ang,k)=>[KR.cx+Math.cos(ang)*KR.hx*k,krCy(row)+Math.sin(ang)*KR.hy*k];
+const krAngle=i=>-Math.PI/2+i*Math.PI/2; // 奥・右・手前・左
 function dropHTML(){
- return `<h3>ジャックポット</h3><div class="felt drop">${DROP_ROWS.map((row,r)=>`<small>${r+1}段目</small><div class="dropRow">${row.map((c,i)=>`<span class="dropCell${c==="JP"?" jp":c==="下へ"?" down":c?" pay":""}" id="cell${r}-${i}">${cellName(c)}</span>`).join("")}</div>`).join("")}</div><p id="dropMsg">JPは20倍！</p>`;
+ const tier=(row,r)=>{
+  const cy=krCy(r),oval=(y,rx,ry,extra)=>`<ellipse cx="${KR.cx}" cy="${y}" rx="${rx}" ry="${ry}" ${extra}/>`;
+  const holes=row.map((c,i)=>{
+   const [x,y]=krAt(r,krAngle(i),1),fill=c==="down"?"#0a3a63":c==="JP"?"#a3123a":"#10131c",ink=c==="down"?"#8fe4ff":c==="JP"?"#ffe27a":"#fff";
+   const label=c==="down"?"▼下へ":c==="JP"?"JP "+DROP_JP:c;
+   return `<g id="hole${r}-${i}" class="hole${c==="JP"?" jpHole":""}"><ellipse cx="${x}" cy="${y}" rx="36" ry="17" fill="${fill}" stroke="#d8dee9" stroke-width="3"/><text x="${x}" y="${y+5}" fill="${ink}" font-size="${c==="JP"?13:15}" font-weight="900" text-anchor="middle">${label}</text></g>`;
+  }).join("");
+  return oval(cy+14,KR.rx,KR.ry,'fill="#4a2c12"')+oval(cy,KR.rx,KR.ry,'fill="url(#krRim)"')+oval(cy,KR.rx-11,KR.ry-6,'fill="url(#krBowl)"')+oval(cy,20,8,'fill="url(#krRim)"')+holes+`<text x="8" y="${cy-46}" fill="#ffe27a" font-size="13" font-weight="900">${r+1}段目</text>`;
+ };
+ const height=krCy(DROP_ROWS.length-1)+KR.ry+24;
+ return `<h3>こたクルーン（1回 ${DROP_PRICE} COIN）</h3><svg id="kroon" viewBox="0 0 340 ${height}"><defs><linearGradient id="krRim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8"/><stop offset="1" stop-color="#b57d22"/></linearGradient><radialGradient id="krBowl"><stop offset="0" stop-color="#3fbf8a"/><stop offset="1" stop-color="#0e4a34"/></radialGradient><radialGradient id="krBall" cx=".35" cy=".3"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#e8edf5"/><stop offset="1" stop-color="#6b7690"/></radialGradient></defs>${DROP_ROWS.map(tier).join("")}<circle id="krMarble" r="12" fill="url(#krBall)" stroke="#333b4d" style="display:none"/></svg><p id="dropMsg">JPは ${DROP_JP} COIN！</p>`;
 }
+// 毎コマ fn(0〜1) を呼んで、ms かけて動かす
+const krRun=(ms,fn)=>new Promise(done=>{
+ if(STILL){fn(1);return done()}
+ const start=performance.now();
+ const step=now=>{const t=Math.min(1,(now-start)/ms);fn(t);t<1?requestAnimationFrame(step):done()};
+ requestAnimationFrame(step);
+});
 async function playJackpot(r){
  showCasino(dropHTML());
+ const result=()=>`<b>${r.jp?"JACKPOT！！ ":""}${r.win} COIN獲得！</b>`;
+ // サーバーが古いと段の数が合わないので、結果だけ出す
+ if(r.path.length>DROP_ROWS.length){$("dropMsg").innerHTML=result();return}
+ const header=document.querySelector("header").offsetHeight;
+ window.scrollBy({top:$("casinoGame").getBoundingClientRect().top-header-6,behavior:STILL?"auto":"smooth"});
+ const marble=$("krMarble");
+ const put=(x,y,s=1)=>{marble.setAttribute("cx",x);marble.setAttribute("cy",y);marble.setAttribute("r",12*s)};
  for(let row=0;row<r.path.length;row++){
-  dealerTalk(row===3?"最後の段…！ JPこい！！":row?"次は"+(row+1)+"段目！":"玉を落とすよ！",row===3?"happy":"");
-  // 玉が左右に行き来しながら、だんだん遅くなって止まる
-  const stop=r.path[row],steps=8+stop+(row===3?8:0);
-  for(let s=0;s<=steps&&!STILL;s++){
-   const i=(stop-(steps-s)%4+4)%4;
-   for(let n=0;n<4;n++)$("cell"+row+"-"+n).classList.toggle("ball",n===i);
-   await wait(60+s*s*(row===3?1.6:1.2));
-  }
-  $("cell"+row+"-"+stop).classList.add("ball");
+  const last=row===DROP_ROWS.length-1,stop=r.path[row],from=Math.random()*Math.PI*2;
+  dealerTalk(last?"最後の段…！ JPこい！！":row?"降りた！次は"+(row+1)+"段目！":"玉を落とすよ！",row?"happy":"");
+  const to=krAngle(stop)+Math.PI*2*(last?5:3);
+  put(...krAt(row,from,1.35));marble.style.display="";
+  // 上から落ちてくる
+  await krRun(300,t=>{const [x,y]=krAt(row,from,1.35);put(x,y-60*(1-t*t))});
+  // ぐるぐる回りながら、だんだん遅く、内側へ
+  await krRun(last?4200:2600,t=>{
+   const ease=1-Math.pow(1-t,2.4),ang=from+(to-from)*ease;
+   const k=t<.65?1.35:1.35-.35*(t-.65)/.35,bounce=t>.65?Math.abs(Math.sin(t*38))*(1-t)*22:0;
+   const [x,y]=krAt(row,ang,k);put(x,y-8-bounce);
+  });
+  const [x,y]=krAt(row,krAngle(stop),1);
+  $("hole"+row+"-"+stop).classList.add("lit");
+  await krRun(320,t=>put(x,y-8+12*t,1-.75*t)); // 穴に落ちる
+  marble.style.display="none";
   await wait(450);
  }
- $("dropMsg").innerHTML=`<b>${r.jp?"JACKPOT！！ "+r.win+" COIN獲得！":r.win?r.win+" COIN獲得！":"ハズレ…"}</b>`;
+ $("dropMsg").innerHTML=result();
  if(r.jp)celebrate("big","ジャックポットだぁぁ！！おめでとう！！");
  else if(r.win>r.bet)celebrate("win","当たり！");
- else if(r.win)celebrate("draw","BETが戻ったよ。");
- else celebrate("lose",r.path.length===4?"あと少しだった…！":"はずれ…もう一回！");
+ else celebrate("draw",r.win+" COINゲット！次はJPをねらおう！");
 }
 
 /* チンチロ */
