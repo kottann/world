@@ -1262,10 +1262,13 @@ function endBattle(){
  $("battleCommands").classList.add("hidden");$("battleItemList").classList.add("hidden");
  $("battleClose").classList.remove("hidden");save();
 }
+let revive=0; // 倒れたあと復活する階
 function closeBattle(){
  $("battle").classList.add("hidden");enemy=null;drawBosses();drawGoal();
+ const back=revive;revive=0;
+ if(back&&field){loadFloor(field.id,back);save();$("mapMsg").textContent=back+"階で復活した！"}
  // 塔の番人を倒したら次の階へ
- if(field&&isDeep(field.id)&&reached(field.id)>=field.floor&&field.floor<areas[field.id].floors){loadFloor(field.id,field.floor+1);$("mapMsg").textContent=field.floor+"階に進んだ！"}
+ else if(field&&isDeep(field.id)&&reached(field.id)>=field.floor&&field.floor<areas[field.id].floors){loadFloor(field.id,field.floor+1);$("mapMsg").textContent=field.floor+"階に進んだ！"}
  if($("tower").classList.contains("active"))drawTower();
 }
 function hitEnemy(damage,label){
@@ -1341,7 +1344,9 @@ function enemyTurn(before){
  if(d.hp>0&&pet&&pet.type==="mp")d.mp=Math.min(d.maxMp,d.mp+Math.round(pet.v));
  if(d.hp<=0){
   const lost=Math.min(10,d.coin);money("battleLose");
-  say(text+"\n敗北… "+lost+" COINを失った。こたどんが介抱して全回復した。");
+  revive=field&&isDeep(field.id)?reviveFloor(field.floor):0;
+  if(revive){d.retry={...(d.retry||{}),[field.id]:revive}}
+  say(text+"\n敗北… "+lost+" COINを失った。こたどんが介抱して全回復した。"+(revive?"\n"+revive+"階から復活する。":""));
   endBattle();d.hp=d.maxHp;d.mp=d.maxMp;save();return;
  }
  say(text);drawBattle();save();
@@ -1517,8 +1522,16 @@ function buildMaze(floor,id="tower"){
  for(let i=0;i<Math.min(8,3+Math.ceil(floor/5));i++){const c=take();foes.push({...c,home:c,name:names[i%names.length],back:0})}
  return {id,floor,wall,objects,foes,start,goal};
 }
+// 塔と裏世界で倒れたら、5の倍数の階（その階以下）から復活する
+const reviveFloor=floor=>Math.max(1,floor-floor%5);
+function setRetry(id,floor){
+ const r={...(d.retry||{})};
+ if(floor&&floor<=reached(id))r[id]=floor;else delete r[id];
+ d.retry=r;
+}
 const floorOf=id=>Math.min(areas[id].floors,Math.max(1,(d.floors||{})[id]||1));
 function loadFloor(id,floor){
+ if((d.retry||{})[id])setRetry(id,floor); // 復活した階からのぼり直している間は、今の階を覚える
  if(id==="under")areas.under.ground=CIVS[civOf(floor)].ground;
  field=isDeep(id)?buildMaze(floor,id):buildMap(id,floor);
  fullHeal(); // どのエリアでも、階に入ったときに全回復
@@ -1530,7 +1543,7 @@ function loadFloor(id,floor){
 }
 function enterArea(id){
  // クリアしたエリアは1階から、途中なら到達した階から
- loadFloor(id,isDeep(id)?Math.min(areas[id].floors,reached(id)+1):goalState(id).state==="clear"?1:floorOf(id));
+ loadFloor(id,isDeep(id)?(d.retry||{})[id]||Math.min(areas[id].floors,reached(id)+1):goalState(id).state==="clear"?1:floorOf(id));
  $("areaPanel").classList.add("hidden");$("mapPanel").classList.remove("hidden");
  $("mapMsg").textContent="こたどん「気をつけて進もうね！」";
  document.body.classList.add("exploring");window.scrollTo(0,0);
