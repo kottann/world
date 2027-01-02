@@ -2374,6 +2374,7 @@ function route(){
   const noBet=game==="jackpot"||game==="poker";
   $("bet").classList.toggle("hidden",noBet);document.querySelector('label[for="bet"]').classList.toggle("hidden",noBet);
   if(one&&game==="jackpot")showCasino(dropHTML());
+  if(one&&game==="poker")showCasino("<p>テーブルに座ると勝負が始まります。参加は "+HE_BUYIN+" COIN です。</p>");
   if(one){$("casinoTitle").textContent=document.querySelector(`#casinoList button[onclick="go('casino-${game}')"]`).parentElement.querySelector("h3").textContent;$("dealerArt").innerHTML=dealerArt();if(d.hl)drawHighLow();else if(d.bj)drawBlackjack();else if(d.pk&&game==="poker")drawPoker()}
  }
  if(kind==="mini")openMini(game);
