@@ -207,6 +207,25 @@ button{transition:transform .08s,filter .15s}button:active{transform:scale(.94);
 .msg{max-width:82%;margin:6px 0;padding:8px 12px;border-radius:12px;background:#263752;white-space:pre-wrap;word-break:break-word}
 .msg.user{margin-left:auto;background:#1f6b45}
 #chatText{width:100%;font:inherit;background:#0b1220;color:#fff;border:1px solid var(--line);border-radius:8px;padding:8px;margin-bottom:8px}
+/* ポーカーの画面は、幅いっぱいに大きく表示する */
+body.pk header{display:none}body.pk main{max-width:640px;padding:4px}
+body.pk #casino.panel,body.pk #casino .panel{padding:6px 4px}body.pk #casinoTitle{display:none}
+body.pk .dealerStage{margin:4px 0;padding:4px 8px}body.pk #dealerArt{width:48px;height:48px}body.pk #dealerSay{padding:6px 10px;font-size:13px}
+body.pk #casinoGame{padding:6px 2px}
+body.pk .table{border-radius:28px;padding:8px 4px}
+.foes{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;align-items:start}.foes .seat{width:auto;min-width:0;margin:0}
+body.pk .center{margin:10px 0}
+body.pk .seat{font-size:13px}body.pk .seat b{font-size:14px}body.pk .seat.s0{min-width:170px}
+body.pk .seatCards{min-height:54px}body.pk .seat .cardFace{width:38px;height:54px;font-size:20px;line-height:26px}body.pk .seat .cardFace small{font-size:13px;margin-top:4px}
+body.pk .seat.s0 .cardFace{width:58px;height:82px;font-size:30px;line-height:40px;margin:0 3px}body.pk .seat.s0 .cardFace small{font-size:20px;margin-top:8px}
+body.pk .center .pkRow .cardFace{width:18%;max-width:72px;height:84px;margin:1px .6%;font-size:28px;line-height:40px}body.pk .center .pkRow .cardFace small{font-size:20px;margin-top:8px}
+body.pk .potLabel{font-size:15px}body.pk .potLabel b{font-size:26px}
+body.pk .hint{font-size:17px}body.pk .pkLog{font-size:13px}
+.felt.lost{position:relative;filter:saturate(.35) brightness(.8);border-color:#a3121f}
+.loseStamp{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-14deg);font-size:62px;font-weight:900;color:#ff2a3d;border:6px solid #ff2a3d;border-radius:12px;padding:0 16px;background:#000a;animation:loseStamp .35s .35s both}
+@keyframes loseStamp{from{opacity:0;transform:translate(-50%,-50%) rotate(-14deg) scale(3)}}
+.fxBlood{background:radial-gradient(#2a0008aa 20%,#b0001add)!important}
+.fxDrop{width:5px;height:24px;border-radius:3px;background:linear-gradient(transparent,#6a8dff)}
 </style>
 </head>
 <body>
@@ -2371,6 +2390,7 @@ function route(){
   $("casinoList").classList.toggle("hidden",one);$("casinoPlay").classList.toggle("hidden",!one);
   document.querySelectorAll("[data-c]").forEach(e=>e.classList.toggle("hidden",e.dataset.c!==game));
   $("casinoPlay").classList.toggle("big",["poker","jackpot","blackjack"].includes(game));
+  document.body.classList.toggle("pk",game==="poker");
   const noBet=game==="jackpot"||game==="poker";
   $("bet").classList.toggle("hidden",noBet);document.querySelector('label[for="bet"]').classList.toggle("hidden",noBet);
   if(one&&game==="jackpot")showCasino(dropHTML());
@@ -2520,7 +2540,26 @@ async function playBlackjack(r,from){
  showCasino(bjHTML(b,b.dealer,`<p><b>${r.result}</b></p>`,b.player.length));
  if(r.result.startsWith("勝利"))celebrate("win","お見事！あなたの勝ちです！");
  else if(r.result.startsWith("引き分け"))celebrate("draw","引き分け！いい勝負でした。");
- else celebrate("lose","こたどんの勝ち！えへへ。");
+ else{celebrate("lose","こたどんの勝ち！えへへ。");blackjackLose(r.result.startsWith("バースト"))}
+}
+// ブラックジャックで負けたときの、強めの演出
+function blackjackLose(bust){
+ const felt=document.querySelector("#casinoGame .felt");
+ if(!felt)return;
+ felt.classList.add("lost");
+ felt.insertAdjacentHTML("beforeend",`<b class="loseStamp">${bust?"BUST":"LOSE"}</b>`);
+ if(!fxLive())return; // 演出「ひかえめ」のときは、文字だけ出す
+ // 画面を暗く赤くして、斬られて、カードが崩れ落ちる
+ fxNode("fxDim fxBlood",null,[{opacity:0},{opacity:1,offset:.12},{opacity:1,offset:.7},{opacity:0}],{duration:1900});
+ [-28,32].forEach((deg,i)=>fxNode("fxSlash","#ff1030",[{transform:`rotate(${deg}deg) scaleX(0)`,opacity:1},{transform:`rotate(${deg}deg) scaleX(1)`,opacity:1,offset:.35},{transform:`rotate(${deg}deg) scaleX(1)`,opacity:0}],{duration:600,delay:i*140}));
+ fxBanner(bust?"バースト！！":"負け……！！","#e0102a",{time:1700});
+ fxShake(document.querySelector(".page.active"),22);
+ setTimeout(()=>fxShake(document.querySelector(".page.active"),14),420);
+ felt.querySelectorAll(".cardFace").forEach((c,i)=>c.animate([{transform:"none"},{transform:"translateY(-8px) rotate(0deg)",offset:.2},{transform:`translateY(${12+Math.random()*10}px) rotate(${(i%2?1:-1)*(10+Math.random()*18)}deg)`}],{duration:800,delay:150+i*50,fill:"forwards",easing:"cubic-bezier(.5,0,.8,.6)"}));
+ for(let i=0;i<34;i++){
+  const n=fxNode("fxDrop",null,[{transform:"translateY(-10vh)",opacity:1},{transform:"translateY(110vh)",opacity:.3}],{duration:800+Math.random()*700,delay:Math.random()*600,easing:"ease-in"});
+  n.style.left=Math.random()*100+"%";n.style.top="0";
+ }
 }
 function blackjackMove(op){
  return casinoRun(async()=>{
@@ -2567,16 +2606,28 @@ function handHint(hand,board){
  return [best.name,...draws].join("・");
 }
 let pkAmount=0,pkShown=null; // 画面に出している場（CPUの行動を順番に見せる）
+// 役を作っているカードだけを返す（残りの数合わせのカードは光らせない）
+function madeCards(five){
+ const {cat}=bestHand(five);
+ if(cat===4||cat===5||cat===6||cat>=8)return five;
+ const ranks=five.map(c=>c%13||13),count=r=>ranks.filter(x=>x===r).length;
+ if(cat===0){const high=c=>c%13===0?14:c%13+1;return [five.reduce((a,b)=>high(b)>high(a)?b:a)]}
+ return five.filter((c,i)=>count(ranks[i])>=2);
+}
 function pokerTable(v,{board=v.board,pot,seats=v.seats,actor=-1,log=v.log,thinking=-1,result=null}={}){
  const mine=v.seats[0].hand,shown=result?result.show:[];
+ // 一番強い役の人（同じ強さなら全員）。あまったチップが戻っただけの人は含めない
+ const hands=shown.map(x=>({...x,key:bestHand(x.best).key}));
+ const top=hands.filter(x=>hands.every(y=>keyCompare(x.key,y.key)>=0));
+ const lit=top.length?top.flatMap(x=>madeCards(x.best)):null;
  const seat=i=>{
   const s=seats[i],open=shown.find(x=>x.seat===i),win=result&&result.winners.find(w=>w.seat===i);
   const badge=[i===v.btn?`<i class="dealerBtn">D</i>`:"",i===v.sb?"SB":i===v.bbSeat?"BB":""].join(" ");
-  const cards=s.out&&!open?"":i===0?pkCards(mine,open?open.best:null):open?pkCards(open.hand,open.best,"flip"):s.folded?"":card(0,"back")+card(0,"back");
-  return `<div class="seat s${i}${s.folded&&!s.out?" folded":""}${s.out?" gone":""}${actor===i?" acting":""}${win?" winner":""}"><b>${HE_NAMES[i]} ${badge}</b><div class="seatCards">${cards}</div><span>${s.out?"脱落":s.chips+"点"}</span><em>${win?"+"+win.win:thinking===i?"考え中…":open?open.role:s.folded&&!s.out?"フォールド":s.allIn?"オールイン":s.bet?"ベット "+s.bet:""}</em></div>`;
+  const isTop=top.some(x=>x.seat===i),light=shown.length?(isTop?lit:[]):null;
+  const cards=s.out&&!open?"":i===0?pkCards(mine,light):open?pkCards(open.hand,light,"flip"):s.folded?"":card(0,"back")+card(0,"back");
+  return `<div class="seat s${i}${s.folded&&!s.out?" folded":""}${s.out?" gone":""}${actor===i?" acting":""}${win&&(!top.length||isTop)?" winner":""}"><b>${HE_NAMES[i]} ${badge}</b><div class="seatCards">${cards}</div><span>${s.out?"脱落":s.chips+"点"}</span><em>${win?"+"+win.win:thinking===i?"考え中…":open?open.role:s.folded&&!s.out?"フォールド":s.allIn?"オールイン":s.bet?"ベット "+s.bet:""}</em></div>`;
  };
- const best=result&&shown.length?(shown.find(x=>x.seat===result.winners[0].seat)||{}).best:null;
- return `<div class="table">${seat(2)}<div class="tableMid">${seat(1)}<div class="center"><div class="potLabel">ポット <b>${pot}</b></div><div class="pkRow">${pkCards(board,best)}${[...Array(5-board.length)].map(()=>card(0,"back")).join("")}</div></div>${seat(3)}</div>${seat(0)}</div>
+ return `<div class="table"><div class="foes">${seat(1)}${seat(2)}${seat(3)}</div><div class="center"><div class="potLabel">ポット <b>${pot}</b></div><div class="pkRow">${pkCards(board,lit)}${[...Array(5-board.length)].map(()=>card(0,"back")).join("")}</div></div>${seat(0)}</div>
  <p class="hint">あなたの役：<b>${seats[0].folded?"フォールド":handHint(mine,board)}</b></p>
  <div class="pkLog">${log.slice(-4).map(x=>`<div>${x}</div>`).join("")}</div>`;
 }
