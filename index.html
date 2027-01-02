@@ -312,7 +312,7 @@ button{transition:transform .08s,filter .15s}button:active{transform:scale(.94);
    <div data-c="poker"><button class="primary" id="pkSit" style="width:100%" onclick="casino('poker')">テーブルに座る（1000 COIN）</button><p class="muted">あなたとCPU3人の4人テーブル。1000点ずつで始めて、SB10・BB20。CPU全員のチップをなくせば優勝（4000 COIN）。途中で席を立つと、手元のチップがCOINで戻ります。<br>強い順：ロイヤル＞ストレートフラッシュ＞フォーカード＞フルハウス＞フラッシュ＞ストレート＞スリーカード＞ツーペア＞ワンペア＞ハイカード</p></div>
    <div data-c="baccarat"><p class="muted">プレイヤー2倍、バンカー1.95倍、引き分け9倍（引き分けのとき、他の賭けはBET返却）。</p><div class="grid"><button onclick="casino('baccarat','player')">プレイヤー</button><button class="danger" onclick="casino('baccarat','banker')">バンカー</button><button class="greenBet" style="grid-column:1/-1" onclick="casino('baccarat','tie')">引き分け（9倍）</button></div></div>
    <div data-c="sicbo"><p class="muted">小は合計4〜10、大は11〜17。当たれば2倍。ゾロ目は負け。</p><div class="grid"><button onclick="casino('sicbo','small')">小（4〜10）</button><button class="danger" onclick="casino('sicbo','big')">大（11〜17）</button></div></div>
-   <div data-c="jackpot"><button class="primary" style="width:100%" onclick="casino('jackpot')">玉を落とす（300 COIN）</button><p class="muted">降りる穴は各段に1つだけ。ほかの穴は150〜800 COIN。▼とJPは小さい穴で、入る確率は各段10%。JPは1000分の1で11111 COIN！</p></div>
+   <div data-c="jackpot"><button class="primary" style="width:100%" onclick="casino('jackpot')">玉を落とす（300 COIN）</button><p class="muted">降りる穴は各段に1つだけ。ほかの穴は150〜800 COIN。JPに入れば11111 COIN！</p></div>
    <div data-c="chinchiro"><p class="muted">目・シゴロで勝つと2倍、ゾロ目3倍、ピンゾロ5倍。引き分けは親の勝ち。</p><button class="primary" style="width:100%" onclick="casino('chinchiro')">サイコロを振る</button></div>
   </div>
  </div>
@@ -844,7 +844,7 @@ function heFinish(d,t,events,ok){
 }
 // こたクルーン：1回300COIN。3段×穴4つで、降りる穴（down）は各段に1つだけ。数字はもらえるCOIN
 const DROP_PRICE=300,DROP_JP=11111;
-const DROP_RARE=.1; // ▼下へ・JP の穴に入る確率。3段なので JP は 1000分の1
+const DROP_RARE=.1; // ▼下へ・JP の小さい穴の入りやすさ
 const DROP_ROWS=[[150,"down",500,150],[200,150,"down",600],["JP",800,150,200]];
 // バカラ：標準の3枚目ルール
 const bacPoint=cards=>cards.reduce((s,c)=>s+(c>=10?0:c),0)%10;
@@ -2701,10 +2701,15 @@ function dropHTML(){
 // 毎コマ fn(0〜1) を呼んで、ms かけて動かす
 const krRun=(ms,fn)=>new Promise(done=>{
  if(STILL){fn(1);return done()}
- const start=performance.now();
- const step=now=>{const t=Math.min(1,(now-start)/ms);fn(t);t<1?requestAnimationFrame(step):done()};
+ let start=null;
+ const step=now=>{if(start===null)start=now;const t=Math.min(1,(now-start)/ms);fn(t);t<1?requestAnimationFrame(step):done()};
  requestAnimationFrame(step);
 });
+const krSmooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+// 回る進み具合（0→1）。ゆっくり動き出して、だんだん遅くなって止まる
+const KR_EASE=(()=>{const a=[0];for(let i=1;i<=200;i++){const t=(i-.5)/200;a.push(a[i-1]+krSmooth(t/.18)*Math.pow(1-t,1.3))}return a.map(v=>v/a[200])})();
+const krEase=t=>{const p=t*200,i=Math.min(199,Math.floor(p));return KR_EASE[i]+(KR_EASE[i+1]-KR_EASE[i])*(p-i)};
+const krSize=ang=>1+.12*Math.sin(ang); // 手前は少し大きく、奥は小さく
 async function playJackpot(r){
  showCasino(dropHTML());
  const result=()=>`<b>${r.jp?"JACKPOT！！ ":""}${r.win} COIN獲得！</b>`;
@@ -2712,26 +2717,32 @@ async function playJackpot(r){
  if(r.path.length>DROP_ROWS.length){$("dropMsg").innerHTML=result();return}
  const header=document.querySelector("header").offsetHeight;
  window.scrollBy({top:$("casinoGame").getBoundingClientRect().top-header-6,behavior:STILL?"auto":"smooth"});
- const marble=$("krMarble");
- const put=(x,y,s=1)=>{marble.setAttribute("cx",x);marble.setAttribute("cy",y);marble.setAttribute("r",12*s)};
+ const marble=$("krMarble"),trail=[1,2,3].map(i=>{const c=marble.cloneNode();c.removeAttribute("id");c.removeAttribute("stroke");c.setAttribute("opacity",.3-i*.07);marble.before(c);return c}),past=[];
+ const put=(x,y,s=1)=>{
+  past.unshift([x,y,s]);past.length=Math.min(past.length,7);
+  [marble,...trail].forEach((c,i)=>{const p=past[i*2]||past[past.length-1];c.setAttribute("cx",p[0]);c.setAttribute("cy",p[1]);c.setAttribute("r",12*p[2]*(1-i*.14));c.style.display=""});
+ };
+ const hide=()=>{[marble,...trail].forEach(c=>c.style.display="none");past.length=0};
+ const from=r.path.map(()=>Math.random()*Math.PI*2);
  for(let row=0;row<r.path.length;row++){
-  const last=row===DROP_ROWS.length-1,stop=r.path[row],from=Math.random()*Math.PI*2;
+  const last=row===DROP_ROWS.length-1,stop=r.path[row],a0=from[row];
   dealerTalk(last?"最後の段…！ JP "+DROP_JP+"こい！！":row?"降りた！次は"+(row+1)+"段目！":"玉を落とすよ！",row?"happy":"");
-  const to=krAngle(stop)+Math.PI*2*(last?5:3);
-  put(...krAt(row,from,1.35));marble.style.display="";
-  // 上から落ちてくる
-  await krRun(300,t=>{const [x,y]=krAt(row,from,1.35);put(x,y-60*(1-t*t))});
-  // ぐるぐる回りながら、だんだん遅く、内側へ
-  await krRun(last?4200:2600,t=>{
-   const ease=1-Math.pow(1-t,2.4),ang=from+(to-from)*ease;
-   const k=t<.65?1.35:1.35-.35*(t-.65)/.35,bounce=t>.65?Math.abs(Math.sin(t*38))*(1-t)*22:0;
-   const [x,y]=krAt(row,ang,k);put(x,y-8-bounce);
+  const turn=((krAngle(stop)-a0)%(Math.PI*2)+Math.PI*2)%(Math.PI*2),to=a0+turn+Math.PI*2*(last?3:2);
+  // ぐるぐる回りながら、なめらかに内側へ。最後は小さくはねる
+  await krRun(last?5000:3200,t=>{
+   const ang=a0+(to-a0)*krEase(t),k=1.35-.35*krSmooth((t-.5)/.5);
+   const u=Math.max(0,(t-.68)/.32),hop=Math.abs(Math.sin(u*Math.PI*3))*14*(1-u)*(1-u);
+   const drop=row?0:60*(1-Math.pow(Math.min(1,t/.12),2)); // 1段目は上から落ちてくる
+   const [x,y]=krAt(row,ang,k);put(x,y-8-hop-drop,krSize(ang));
   });
-  const [x,y]=krAt(row,krAngle(stop),1);
+  const [x,y]=krAt(row,krAngle(stop),1),size=krSize(krAngle(stop));
   $("hole"+row+"-"+stop).classList.add("lit");
-  await krRun(320,t=>put(x,y-8+12*t,1-.75*t)); // 穴に落ちる
-  marble.style.display="none";
-  await wait(450);
+  await krRun(380,t=>put(x,y-8+12*krSmooth(t),size*(1-.7*t*t))); // 穴に落ちる
+  if(row+1<r.path.length){
+   // 穴から次の段へ、そのまま落ちていく
+   const [nx,ny]=krAt(row+1,from[row+1],1.35),ns=krSize(from[row+1]);
+   await krRun(600,t=>put(x+(nx-x)*krSmooth(t),y+4+(ny-8-y-4)*t*t,size*.3+(ns-size*.3)*krSmooth(t)));
+  }else{hide();await wait(450)}
  }
  $("dropMsg").innerHTML=result();
  if(r.jp)celebrate("big","ジャックポットだぁぁ！！おめでとう！！");
